@@ -1,0 +1,10 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Newsprint (deal 2/3) · nav: compact room shell · signature: city on newsprint · states: selection, purchase, exchange · axes: light/slab-serif/warm · posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E, use locally available CJK serif rather than remote font fallbacks */
+@import url("./tokens.css");
+@import url("./base.css");
+:root[data-theme="newsprint"] { --font-wordmark: Georgia, 'Noto Serif CJK SC', serif; }
+html[data-theme="newsprint"] .masthead { border-bottom: 4px double var(--color-ink); }
+html[data-theme="newsprint"] .wordmark { font-weight: 700; }
+html[data-theme="newsprint"] .room-heading h1 { font-weight: 700; }
+html[data-theme="newsprint"] .board-frame { border-block: 3px double var(--color-rule-2); }
+html[data-theme="newsprint"] .section-heading { border-bottom: 1px solid var(--color-rule); padding-bottom: var(--space-xs); }

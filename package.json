@@ -1,0 +1,21 @@
+{
+  "name": "acquire-friends",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node server/app.mjs",
+    "check": "node tools/check-syntax.mjs",
+    "test:demo": "node tools/check-demo.mjs",
+    "start": "node server/app.mjs",
+    "dev:demo": "node tools/serve.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:ui": "node tools/check-live.mjs"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "puppeteer-core": "^25.16.0"
+  }
+}

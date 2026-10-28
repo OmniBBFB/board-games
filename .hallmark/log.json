@@ -1,0 +1,107 @@
+[
+ {
+  "date": "2026-10-28",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "hum",
+  "genre": "playful",
+  "axes": "light/rounded-sans/chromatic-yellow",
+  "hero": "none (app screen)",
+  "nav": "room shell with three-way theme switch",
+  "footer": "local demo notice and ephemeral announcement policy",
+  "imagery": "live sample product, no photographs",
+  "photos": [],
+  "entry": "demo/index.html?theme=hum",
+  "fingerprint": "shared-city-private-hand-hum",
+  "sections": [
+   "room",
+   "players",
+   "public market",
+   "city",
+   "private hand",
+   "turn",
+   "private assets"
+  ],
+  "signature": "coloured playing tiles and a private hand",
+  "waived": [],
+  "prompt": "Acquire Chinese private friend room, classic rules, desktop-first mobile-adapted; three visual demos with persistent theme selection",
+  "sweep": {
+   "fails": 0,
+   "reflex": 0,
+   "warns": 0,
+   "renderedScreenshots": 20,
+   "finishReview": "in-thread; 4 findings resolved"
+  },
+  "mode": "build"
+ },
+ {
+  "date": "2026-10-28",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "console",
+  "genre": "modern-minimal",
+  "axes": "dark/grotesk-sans/chromatic-amber",
+  "hero": "none (app screen)",
+  "nav": "room shell with three-way theme switch",
+  "footer": "local demo notice and ephemeral announcement policy",
+  "imagery": "live sample product, no photographs",
+  "photos": [],
+  "entry": "demo/index.html?theme=console",
+  "fingerprint": "shared-city-private-hand-console",
+  "sections": [
+   "room",
+   "players",
+   "public market",
+   "city",
+   "private hand",
+   "turn",
+   "private assets"
+  ],
+  "signature": "private trading desk beside the city",
+  "waived": [],
+  "prompt": "Acquire Chinese private friend room, classic rules, desktop-first mobile-adapted; three visual demos with persistent theme selection",
+  "sweep": {
+   "fails": 0,
+   "reflex": 0,
+   "warns": 0,
+   "renderedScreenshots": 20,
+   "finishReview": "in-thread; 4 findings resolved"
+  },
+  "mode": "build"
+ },
+ {
+  "date": "2026-10-28",
+  "scope": "app",
+  "shape": "app screen",
+  "theme": "newsprint",
+  "genre": "editorial",
+  "axes": "light/slab-serif/warm",
+  "hero": "none (app screen)",
+  "nav": "room shell with three-way theme switch",
+  "footer": "local demo notice and ephemeral announcement policy",
+  "imagery": "live sample product, no photographs",
+  "photos": [],
+  "entry": "demo/index.html?theme=newsprint",
+  "fingerprint": "shared-city-private-hand-newsprint",
+  "sections": [
+   "room",
+   "players",
+   "public market",
+   "city",
+   "private hand",
+   "turn",
+   "private assets"
+  ],
+  "signature": "108-cell city on ruled newsprint",
+  "waived": [],
+  "prompt": "Acquire Chinese private friend room, classic rules, desktop-first mobile-adapted; three visual demos with persistent theme selection",
+  "sweep": {
+   "fails": 0,
+   "reflex": 0,
+   "warns": 0,
+   "renderedScreenshots": 20,
+   "finishReview": "in-thread; 4 findings resolved"
+  },
+  "mode": "build"
+ }
+]

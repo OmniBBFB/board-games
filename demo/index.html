@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="newsprint">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Acquire 中文朋友房的三套可切换交互演示：复古报刊、证券终端和彩色桌游。">
+  <meta name="theme-color" content="#eeeade">
+  <title>Acquire 朋友桌 · 三种主题演示</title>
+  <link id="theme-styles" rel="stylesheet" href="themes/newsprint/theme.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#game">跳到棋盘</a>
+  <header class="masthead shell">
+    <a class="wordmark" href="?theme=newsprint" aria-label="Acquire 主题演示首页">Acquire<span class="wordmark-mark" aria-hidden="true">a.</span></a>
+    <span class="edition" id="edition">朋友桌 / 复古报刊</span>
+    <div class="header-actions"><button class="quiet" id="rules-button" type="button">玩法速查</button><span class="account">示例玩家 <span class="small">（你）</span></span></div>
+  </header>
+  <div class="theme-bar shell">
+    <div class="theme-intro"><span class="sample-label">交互演示</span><span class="small muted">同一局棋，换个心情。</span></div>
+    <nav class="theme-picker" aria-label="切换视觉主题">
+      <button type="button" data-theme-choice="newsprint" aria-pressed="true"><span class="theme-index">01</span> 复古报刊</button>
+      <button type="button" data-theme-choice="console" aria-pressed="false"><span class="theme-index">02</span> 证券终端</button>
+      <button type="button" data-theme-choice="hum" aria-pressed="false"><span class="theme-index">03</span> 彩色桌游</button>
+    </nav>
+  </div>
+  <main class="shell" id="game">
+    <div class="room-heading">
+      <div><h1>今晚，做一笔好生意。</h1><p class="room-description">示例朋友房 <span class="num">ACQ-108</span> <span class="separator">/</span> 经典规则 <span class="separator">/</span> 四人对局</p></div>
+      <button class="quiet reset-button" id="reset-button" type="button">重置演示</button>
+    </div>
+    <section class="players" aria-label="玩家席位">
+      <div class="player self"><span class="avatar">你</span><div><strong>示例玩家</strong><span class="small player-state" id="self-status">你的回合</span></div><span class="seat num">01</span></div>
+      <div class="player"><span class="avatar">林</span><div><strong>小林</strong><span class="small muted">等待中 / 资产保密</span></div><span class="seat num">02</span></div>
+      <div class="player"><span class="avatar">禾</span><div><strong>阿禾</strong><span class="small muted">等待中 / 资产保密</span></div><span class="seat num">03</span></div>
+      <div class="player"><span class="avatar">周</span><div><strong>老周</strong><span class="small muted">等待中 / 资产保密</span></div><span class="seat num">04</span></div>
+    </section>
+    <div class="game-layout">
+      <aside class="market-area" aria-labelledby="market-heading">
+        <div class="section-heading"><h2 id="market-heading">公开市场</h2><span class="small muted">每股价格</span></div>
+        <table class="market-table"><thead><tr><th scope="col">公司</th><th scope="col">规模</th><th scope="col">股价</th></tr></thead><tbody id="market-body"></tbody></table>
+        <button type="button" class="text-button full" id="prices-button">查看完整股价表</button>
+        <div class="market-note"><span class="lock-icon" aria-hidden="true"></span><p class="small muted">市场公开，资产保密。<br>地块、现金和持股仅本人可见。</p></div>
+        <div class="board-key"><span><i class="key-square safe-key" aria-hidden="true"></i> 安全公司 ≥ 11 格</span><span><i class="key-square selected-key" aria-hidden="true"></i> 当前选中的地块</span></div>
+      </aside>
+      <section class="board-area" aria-labelledby="board-heading">
+        <div class="section-heading board-heading"><h2 id="board-heading">城市版图</h2><span class="small muted"><span class="num" id="occupied-count">42</span> / 108 格</span></div>
+        <div class="board-frame"><div class="board" id="board" role="img" aria-label="9 行 12 列的示例棋盘；选中手牌后会标记对应落点。"></div></div>
+        <div class="board-caption"><span id="board-caption">选择一张地块，看看这座城市会怎样生长。</span><span class="num small">12 × 9</span></div>
+        <section class="hand-area" aria-labelledby="hand-heading">
+          <div class="section-heading"><h2 id="hand-heading">你的地块</h2><span class="small muted">仅你可见</span></div>
+          <div class="hand" id="hand"></div>
+        </section>
+      </section>
+      <aside class="turn-area" aria-labelledby="turn-heading">
+        <div class="section-heading"><h2 id="turn-heading">轮到你了</h2><span class="small muted" id="turn-step">放置地块</span></div>
+        <ol class="turn-steps" aria-label="回合步骤"><li data-step="place" aria-current="step"><span>1</span> 放地块</li><li data-step="buy"><span>2</span> 买股票</li><li data-step="finish"><span>3</span> 补手牌</li></ol>
+        <div class="selection-summary"><div class="selection-title"><strong class="selected-coordinate num" id="selected-coordinate">8D</strong><span class="small" id="selection-badge">触发并购</span></div><h3 id="selection-title">一块地，两家公司的未来。</h3><p class="small muted" id="selection-detail">Festival 将收购 American。先看一眼你的股票处置方案。</p></div>
+        <p class="inline-message small" id="action-message" role="status"></p>
+        <button type="button" class="primary full" id="place-button">查看并购预览</button>
+        <button type="button" class="quiet full" id="preview-button">查看本人结算预览</button>
+        <section class="private-assets" aria-labelledby="assets-heading">
+          <div class="section-heading"><h2 id="assets-heading">你的资产</h2><span class="small muted">私人</span></div>
+          <dl class="cash-row"><dt>可用现金</dt><dd class="num" id="cash">$3,600</dd></dl>
+          <div id="portfolio" class="portfolio"></div>
+        </section>
+        <div id="buy-area" class="buy-area" hidden><div class="section-heading"><h3>购股清单</h3><span class="small muted" id="cart-count">0 / 3 股</span></div><div id="buy-rows"></div><div class="cart-total"><span>合计</span><strong class="num" id="cart-total">$0</strong></div><button type="button" class="primary full" id="buy-button">确认买入</button></div>
+        <button type="button" class="quiet full end-button" id="end-button" disabled>结束回合</button>
+        <button type="button" class="primary full" id="exchange-button" hidden>换掉永久非法地块</button>
+      </aside>
+    </div>
+    <footer class="table-footer"><p class="small muted" id="demo-note">示例对局，仅在本机模拟。可试放普通地块、买股和回合末换地块；并购仅预览。</p><span class="small muted">交易公告短暂显示，不提供历史记录。</span></footer>
+  </main>
+  <div class="announcement" id="announcement" role="status" aria-live="polite" hidden></div>
+  <dialog id="detail-dialog" aria-labelledby="dialog-title"><div class="dialog-top"><h2 id="dialog-title">本人结算预览</h2><button type="button" class="quiet" id="close-dialog" aria-label="关闭预览">关闭</button></div><div id="dialog-content"></div></dialog>
+  <noscript><p class="shell">这是可交互的主题演示，请启用 JavaScript 查看示例棋盘。页面的主题选择和界面说明仍可阅读。</p></noscript>
+</body>
+</html>

@@ -1,0 +1,56 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Newsprint (selected by user) · nav: identity and private rooms · signature: shared city and private holdings · states: loading, empty, error, lobby, playing, paused, finished · posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E, keep account and room flows explicit and use the existing playing surface */
+:root { --entry-measure: 70ch; }
+[hidden] { display: none !important; }
+input, select { min-height: 44px; width: 100%; min-width: 0; border: 1px solid var(--color-muted); border-radius: var(--radius-control); background: var(--color-paper-2); color: var(--color-ink); padding: var(--space-xs) var(--space-sm); font: 400 16px/1.5 var(--font-body); outline: 2px solid transparent; outline-offset: -3px; }
+input:hover, select:hover { background: var(--color-paper-3); }
+input:focus-visible, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+input:disabled, select:disabled { opacity: 0.55; cursor: not-allowed; }
+input[aria-invalid="true"] { border-color: var(--color-danger); }
+label { display: block; font-size: var(--text-sm); margin-bottom: var(--space-xs); }
+form label:not(:first-child) { margin-top: var(--space-md); }
+form button[type="submit"] { margin-top: var(--space-lg); }
+.global-error, .form-feedback { min-height: 1.6em; color: var(--color-danger); font-size: var(--text-sm); padding-block: var(--space-xs); }
+.entry-screen { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr); align-items: start; gap: var(--space-2xl); padding-block: var(--space-xl) var(--space-2xl); }
+.entry-intro h1 { font-size: 40px; line-height: 1.35; }
+.entry-intro p { margin-top: var(--space-lg); max-width: 40ch; line-height: 1.8; }
+.entry-intro a { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-lg); }
+.identity-area { border-left: 1px solid var(--color-rule); padding-left: var(--space-xl); }
+.identity-tabs { display: flex; gap: var(--space-xs); margin-bottom: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
+.identity-tabs button { border: 0; }
+.identity-tabs button[aria-pressed="true"] { border-bottom: 2px solid var(--color-ink); }
+#identity-helper { margin-top: var(--space-md); }
+.display-settings { position: relative; font-size: var(--text-sm); }
+.display-settings summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.display-settings[open] { z-index: var(--z-dropdown); }
+.display-settings[open] label, .display-settings[open] select { position: absolute; right: 0; background: var(--color-paper-2); color: var(--color-ink); width: 180px; padding: var(--space-xs); }
+.display-settings[open] label { top: 44px; margin: 0; }
+.display-settings[open] select { top: 80px; }
+.room-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2xl); padding-block: var(--space-lg) var(--space-2xl); }
+.room-forms form { max-width: 440px; }
+.room-forms h2 { margin-bottom: var(--space-lg); }
+.rooms-table { width: 100%; border-collapse: collapse; }
+.rooms-table td { padding: var(--space-sm) var(--space-xs); }
+.rooms-empty { padding-block: var(--space-xl); color: var(--color-muted); }
+.invitation { padding-block: var(--space-lg); border-block: 3px double var(--color-rule-2); }
+.invitation strong { font-size: 32px; padding-left: var(--space-lg); }
+#lobby-players { margin-block: var(--space-lg); }
+#lobby-status { margin-bottom: var(--space-lg); }
+.lobby-note { margin-top: var(--space-lg); }
+.choice-form, .action-stack { display: grid; gap: var(--space-sm); }
+.action-stack h3 { margin-block: var(--space-xs); }
+.action-stack p { font-size: var(--text-sm); }
+.choice-form label { margin-bottom: 0; }
+#turn-actions { min-height: 220px; }
+#table-screen .selected-coordinate { display: block; margin-bottom: var(--space-md); }
+#table-screen .turn-area { border-left: 1px solid var(--color-rule); }
+#table-screen .players[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#table-screen .players[data-count="5"] { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#table-screen .players[data-count="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#announcement p + p { margin-top: var(--space-xs); }
+#game-results { margin-top: var(--space-xl); border-top: 3px double var(--color-rule-2); padding-top: var(--space-lg); }
+#game-results p { margin-top: var(--space-md); }
+.result-list { padding-left: var(--space-lg); }
+@media (min-width: 1001px) { #table-screen .board-area { width: min(100%, calc((100svh - 440px) * 1.333333)); } }
+@media (max-width: 1000px) { .header-actions { gap: var(--space-xs); } .header-actions .account { display: none; } .entry-screen { gap: var(--space-lg); } .identity-area { padding-left: var(--space-lg); } }
+@media (max-width: 680px) { .masthead { flex-wrap: wrap; padding-block: var(--space-xs); } .header-actions { width: 100%; justify-content: space-between; } .header-actions button, .display-settings { font-size: 12px; } .entry-screen { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding-top: var(--space-lg); } .entry-intro h1 { font-size: 28px; } .identity-area { border-left: 0; border-top: 1px solid var(--color-rule); padding: var(--space-lg) 0 0; } .room-forms { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } #table-screen .turn-area { border-left: 0; } #table-screen .players[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rooms-table .room-count { display: none; } .rooms-table { font-size: var(--text-sm); } }

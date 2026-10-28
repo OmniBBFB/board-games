@@ -1,0 +1,17 @@
+{
+  "scanned": "2026-10-28",
+  "findings": {
+    "fonts": "No existing project; local CJK fonts available",
+    "palette": "No existing palette",
+    "framework": "Buildless HTML/CSS/JS demo; Node static preview server",
+    "motion": "State only"
+  },
+  "preserve": [
+    "Confirmed game requirements"
+  ],
+  "introduce": [
+    "Three Hallmark app themes",
+    "Shared game interface",
+    "Responsive private controls"
+  ]
+}
