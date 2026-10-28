@@ -54,3 +54,7 @@ form button[type="submit"] { margin-top: var(--space-lg); }
 @media (min-width: 1001px) { #table-screen .board-area { width: min(100%, calc((100svh - 440px) * 1.333333)); } }
 @media (max-width: 1000px) { .header-actions { gap: var(--space-xs); } .header-actions .account { display: none; } .entry-screen { gap: var(--space-lg); } .identity-area { padding-left: var(--space-lg); } }
 @media (max-width: 680px) { .masthead { flex-wrap: wrap; padding-block: var(--space-xs); } .header-actions { width: 100%; justify-content: space-between; } .header-actions button, .display-settings { font-size: 12px; } .entry-screen { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); padding-top: var(--space-lg); } .entry-intro h1 { font-size: 28px; } .identity-area { border-left: 0; border-top: 1px solid var(--color-rule); padding: var(--space-lg) 0 0; } .room-forms { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } #table-screen .turn-area { border-left: 0; } #table-screen .players[data-count] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .rooms-table .room-count { display: none; } .rooms-table { font-size: var(--text-sm); } }
+
+html, body { overflow-x: clip; }
+button:active, summary:active { transform: translateY(1px); }
+h1, h2, h3, .wordmark { text-wrap: balance; }

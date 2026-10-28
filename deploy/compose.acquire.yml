@@ -1,0 +1,14 @@
+services:
+  acquire:
+    image: acquire:0.2.0
+    restart: unless-stopped
+    environment:
+      HOST: 0.0.0.0
+      PORT: "3000"
+      DATABASE_PATH: /app/data/acquire.sqlite
+      PUBLIC_URL: https://acquire.omnibbfb.top
+    volumes:
+      - ./acquire/data:/app/data
+    networks:
+      - nginx_net
+    stop_grace_period: 15s

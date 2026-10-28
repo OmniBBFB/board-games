@@ -90,7 +90,7 @@ export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUr
   });
   server.closing=false;
   const heartbeat=setInterval(()=>{for(const c of allStreams()){if(store.validSession(c.sessionHash))c.res.write(': keepalive\n\n');else c.res.end();}const now=Date.now();for(const [key,e]of limits)if(e.until<now)limits.delete(key);},15000);heartbeat.unref();
-  return {server,store,async close(){server.closing=true;clearInterval(heartbeat);for(const c of allStreams())c.res.end();await new Promise(resolve=>server.close(resolve));store.close();}};
+  return {server,store,async close(){server.closing=true;clearInterval(heartbeat);for(const c of allStreams())c.res.end();await new Promise(resolve=>{const deadline=setTimeout(()=>server.closeAllConnections(),3000);deadline.unref();server.close(()=>{clearTimeout(deadline);resolve();});server.closeIdleConnections();});store.close();}};
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const app=createApp({filename:process.env.DATABASE_PATH||resolve(base,'data/acquire.sqlite')});

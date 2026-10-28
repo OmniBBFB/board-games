@@ -1,0 +1,12 @@
+.git
+node_modules
+artifacts
+.hallmark
+**/.hallmark
+.local
+data
+test
+tools
+docs
+*.sqlite*
+.env

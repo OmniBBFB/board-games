@@ -182,3 +182,5 @@ dialog::backdrop { background: var(--color-overlay); }
 
 .cell.occupied .tile-code, .cell.selected .tile-code { display: none; }
 .cell.occupied .tile-letter { margin-top: 0; }
+
+h1, h2, h3, .wordmark { text-wrap: balance; }
