@@ -21,14 +21,21 @@ test('accounts, realtime rooms, private views, stale/duplicate commands, disconn
   const duplicate=await clients[0].request('/api/register',{method:'POST',body:{username:'player0',password:'a-long-test-password',nickname:'重复'}});assert.equal(duplicate.status,409);
   const anonymous=client(base);assert.equal((await anonymous.request('/api/rooms')).status,401);
   assert.equal((await anonymous.request('/api/login',{method:'POST',body:{username:'player0',password:'bad-password'}})).status,401);
-  const create=await clients[0].request('/api/rooms',{method:'POST',body:{name:'真实朋友桌'}});assert.equal(create.status,201);const id=create.data.room.id;
+  assert.equal((await clients[0].request('/api/rooms',{method:'POST',body:{name:'无效模式',mode:'other'}})).status,400);
+  const create=await clients[0].request('/api/rooms',{method:'POST',body:{name:'真实朋友桌',mode:'tycoon'}});assert.equal(create.data.room.mode,'tycoon');assert.equal(create.status,201);const id=create.data.room.id;
   for(let i=1;i<3;i++)assert.equal((await clients[i].request('/api/rooms/'+id+'/join',{method:'POST',body:{}})).status,200);
   for(let i=0;i<3;i++)connections.push(await stream(base,id,clients[i].cookie));
   await connections[0].wait(e=>e.type==='view'&&e.data.players.every(p=>p.online));
   const submit=async(i,command,revision,commandId=randomUUID())=>clients[i].request('/api/rooms/'+id+'/commands',{method:'POST',body:{commandId,expectedRevision:revision,command}});
-  const lobby=(await clients[0].request('/api/rooms/'+id)).data.room;
+  let lobby=(await clients[0].request('/api/rooms/'+id)).data.room;
+  assert.equal((await submit(1,{type:'setMode',mode:'classic'},lobby.revision)).status,400);
+  assert.equal((await submit(0,{type:'setMode',mode:'other'},lobby.revision)).status,400);
+  let changed=await submit(0,{type:'setMode',mode:'classic'},lobby.revision);assert.equal(changed.data.room.mode,'classic');
+  await connections[1].wait(e=>e.type==='view'&&e.data.mode==='classic');
+  changed=await submit(0,{type:'setMode',mode:'tycoon'},changed.data.room.revision);assert.equal(changed.data.room.mode,'tycoon');
+  lobby=changed.data.room;assert.equal((await clients[0].request('/api/rooms')).data.rooms[0].mode,'tycoon');
   assert.equal((await submit(1,{type:'start'},lobby.revision)).status,400);
-  const started=await submit(0,{type:'start'},lobby.revision);assert.equal(started.status,200);
+  const started=await submit(0,{type:'start'},lobby.revision);assert.equal(started.status,200);assert.equal(started.data.room.mode,'tycoon');assert.equal(started.data.room.initialTiles.length,3);assert.equal((await submit(0,{type:'setMode',mode:'classic'},started.data.room.revision)).status,400);
   const views=[];for(const c of clients)views.push((await c.request('/api/rooms/'+id)).data.room);
   for(const v of views){assert.equal(v.self.cash,6000);assert.equal(v.self.hand.length,6);assert.equal(v.deck,undefined);assert.ok(v.players.every(p=>!('hand'in p)&&!('cash'in p)&&!('stocks'in p)));}
   const actor=users.findIndex(u=>u.id===views[0].actingPlayerId),other=(actor+1)%3,selected=views[actor].self.legalTiles.find(t=>!['permanent','temporary'].includes(t.type)).tile,commandId=randomUUID();

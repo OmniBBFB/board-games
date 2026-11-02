@@ -4,7 +4,8 @@
 /* Hallmark · answered F25 · stock price tables keep the company column visible and scroll inside the dialog on phones */
 :root {
   --container: 1320px; --gutter: 40px; --gap-columns: 24px;
-  --color-tile-ink: oklch(98% 0.008 90); --color-tower: oklch(37% 0.09 258); --color-luxor: oklch(37% 0.075 155); --color-american: oklch(40% 0.12 29); --color-festival: oklch(39% 0.07 307); --color-worldwide: oklch(40% 0.09 213); --color-imperial: oklch(40% 0.085 74); --color-continental: oklch(40% 0.065 261);
+  --color-tile-ink: #fffdf6; --color-tower: #f2cb26; --color-luxor: #d6374a; --color-american: #2865c6; --color-festival: #33ad68; --color-worldwide: #9d2ba5; --color-imperial: #f28c28; --color-continental: #24bfc7;
+  --color-company-light-ink: #fffdf6; --color-company-dark-ink: #172018;
   --radius-cell: 3px; --radius-control: 3px; --radius-surface: 0px; --board-gap: 4px; --board-padding: 12px;
   --color-legal: var(--color-ink); --color-legal-soft: var(--color-paper-3); --color-danger: oklch(44% 0.15 25); --color-danger-soft: oklch(90% 0.025 25);
   --color-control: var(--color-ink); --color-control-ink: var(--color-paper); --color-overlay: oklch(10% 0.01 70 / 0.45);
@@ -76,13 +77,13 @@ th, td { padding-block: var(--space-sm); border-bottom: 1px solid var(--color-ru
 th:not(:first-child), td:not(:first-child) { text-align: right; }
 .company-name { display: inline-flex; align-items: center; gap: var(--space-xs); font-size: 12px; }
 .company-square { width: 10px; height: 10px; background: var(--company-color); display: inline-block; flex-shrink: 0; }
-.company-tower { --company-color: var(--color-tower); }
-.company-luxor { --company-color: var(--color-luxor); }
-.company-american { --company-color: var(--color-american); }
-.company-festival { --company-color: var(--color-festival); }
-.company-worldwide { --company-color: var(--color-worldwide); }
-.company-imperial { --company-color: var(--color-imperial); }
-.company-continental { --company-color: var(--color-continental); }
+.company-tower { --company-color: var(--color-tower); --company-ink: var(--color-company-dark-ink); }
+.company-luxor { --company-color: var(--color-luxor); --company-ink: var(--color-company-light-ink); }
+.company-american { --company-color: var(--color-american); --company-ink: var(--color-company-light-ink); }
+.company-festival { --company-color: var(--color-festival); --company-ink: var(--color-company-dark-ink); }
+.company-worldwide { --company-color: var(--color-worldwide); --company-ink: var(--color-company-light-ink); }
+.company-imperial { --company-color: var(--color-imperial); --company-ink: var(--color-company-dark-ink); }
+.company-continental { --company-color: var(--color-continental); --company-ink: var(--color-company-dark-ink); }
 .market-note { display: flex; gap: var(--space-sm); margin-top: var(--space-lg); padding-block: var(--space-md); border-top: 1px solid var(--color-rule); }
 .lock-icon { width: 12px; height: 10px; border: 1px solid var(--color-muted); border-radius: 2px; margin-top: var(--space-xs); position: relative; flex-shrink: 0; }
 .lock-icon::before { content: ''; position: absolute; width: 6px; height: 6px; border: 1px solid var(--color-muted); border-bottom: 0; border-radius: 5px 5px 0 0; top: -7px; left: 2px; }
@@ -95,7 +96,7 @@ th:not(:first-child), td:not(:first-child) { text-align: right; }
 .board { display: grid; grid-template-columns: 18px repeat(12, minmax(0, 1fr)); gap: var(--board-gap); }
 .axis { font-family: var(--font-figures); font-size: 11px; color: var(--color-muted); text-align: center; display: grid; place-items: center; min-height: 18px; }
 .cell { aspect-ratio: 1; min-width: 0; position: relative; background: var(--color-cell); border-radius: var(--radius-cell); box-shadow: inset 0 0 0 1px var(--color-cell-rule); display: grid; place-items: center; }
-.cell.occupied { background: var(--company-color); color: var(--color-tile-ink); box-shadow: none; }
+.cell.occupied { background: var(--company-color); color: var(--company-ink); box-shadow: none; }
 .cell.independent { background: var(--color-rule-2); color: var(--color-tile-ink); }
 .cell .tile-code { font-family: var(--font-figures); font-size: 11px; line-height: 1; position: absolute; inset: 5px auto auto 4px; opacity: 0.8; }
 .cell .tile-letter { font-family: var(--font-display); font-weight: 700; font-size: 15px; margin-top: var(--space-2xs); }

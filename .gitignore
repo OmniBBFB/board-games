@@ -1,6 +1,10 @@
 node_modules/
 .hallmark/shots/
 .hallmark/before/
+.hallmark/before.json
+.hallmark/before.txt
+.hallmark/compare.html
+__pycache__/
 artifacts/
 .env
 *.log

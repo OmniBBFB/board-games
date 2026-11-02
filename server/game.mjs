@@ -25,11 +25,30 @@ export function inspectTile(s,tile){
   const type=touching.filter(id=>size(s,id)>=11).length>=2?'permanent':touching.length>1?'merger':touching.length===1?'grow':connected.size>1?(available.length?'found':'temporary'):'independent';
   return {type,tiles:[...connected],companies:touching,available};
 }
+// Printed Tycoon info card, indexed by share price / $100. It is not a multiplier.
+const tycoonSecondary=[0,0,1500,2200,3000,3700,4200,5000,5700,6200,7000,7700,8200];
+export function bonusRates(mode,unitPrice){return mode==='tycoon'?[unitPrice*10,tycoonSecondary[unitPrice/100],unitPrice*5]:[unitPrice*10,unitPrice*5];}
 export function bonuses(s,id,unitPrice=price(s,id)){
   const owners=s.players.filter(p=>p.stocks[id]>0).sort((a,b)=>b.stocks[id]-a.stocks[id]);
   if(!owners.length)return [];
   const first=owners.filter(p=>p.stocks[id]===owners[0].stocks[id]);
   const round=n=>Math.ceil(n/100)*100;
+  if(s.mode==='tycoon'){
+    const [primary,secondary,tertiary]=bonusRates('tycoon',unitPrice);
+    const pay=(group,amount)=>group.map(p=>({playerId:p.id,amount}));
+    if(owners.length===1)return pay(first,primary+tertiary);
+    // Rulebook p.9 explicitly divides primary/secondary ties by TWO;
+    // tertiary ties divide by the number of tied owners. Keep this rule literal.
+    if(first.length>1){
+      const next=owners.filter(p=>p.stocks[id]<first[0].stocks[id]);
+      const third=next.filter(p=>p.stocks[id]===next[0]?.stocks[id]);
+      return [...pay(first,round((primary+secondary)/2)),...pay(third,round(tertiary/third.length))];
+    }
+    const second=owners.filter(p=>p.stocks[id]===owners[1].stocks[id]);
+    if(second.length>1)return [...pay(first,primary),...pay(second,round((secondary+tertiary)/2))];
+    const rest=owners.slice(2),third=rest.filter(p=>p.stocks[id]===rest[0]?.stocks[id]);
+    return [...pay(first,primary),...pay(second,secondary),...pay(third,round(tertiary/third.length))];
+  }
   if(first.length>1)return first.map(p=>({playerId:p.id,amount:round(unitPrice*15/first.length)}));
   if(owners.length===1)return [{playerId:owners[0].id,amount:unitPrice*15}];
   const second=owners.filter(p=>p.stocks[id]===owners[1].stocks[id]);
@@ -42,12 +61,15 @@ export function actingPlayer(s){if(s.status==='lobby')return s.hostId;if(s.statu
 export function applyEvent(state,event){
   const {type,payload:d}=event;
   let s=state;
-  if(type==='RoomCreated')s={name:d.name,hostId:d.host.id,players:[{...d.host}],status:'lobby',phase:'lobby',board:{},bank:Object.fromEntries(ids.map(id=>[id,25])),deck:[],discarded:[],turn:0,round:1,bought:0,ending:false,merger:null,revision:0};
+  if(type==='RoomCreated')s={name:d.name,mode:d.mode||'classic',initialTiles:[],hostId:d.host.id,players:[{...d.host}],status:'lobby',phase:'lobby',board:{},bank:Object.fromEntries(ids.map(id=>[id,25])),deck:[],discarded:[],turn:0,round:1,bought:0,ending:false,merger:null,revision:0};
   else {
     if(!s)throw new Error('Event stream must begin with RoomCreated');
-    if(type==='PlayerJoined')s.players.push({...d.player});
+    if(type==='RoomDeleted'){s.status='deleted';s.phase='deleted';}
+    else if(type==='GameModeChanged')s.mode=d.mode;
+    else if(type==='PlayerJoined')s.players.push({...d.player});
     else if(type==='PlayerLeft')s.players=s.players.filter(p=>p.id!==d.playerId);
     else if(type==='GameStarted'){
+      s.mode=d.mode||s.mode||'classic';s.initialTiles=[...d.initialTiles];
       s.players=d.players.map(p=>({...p,hand:[...p.hand],stocks:Object.fromEntries(ids.map(id=>[id,0])),cash:6000}));
       s.board=Object.fromEntries(d.initialTiles.map(t=>[t,'independent']));s.deck=[...d.deck];s.turn=0;s.phase='place';s.status='playing';
     }else if(type==='TilePlaced'){
@@ -95,6 +117,11 @@ export function decide(state,actor,command,{deck:providedDeck}={}){
   requireRule(state&&player(state,actor),'你不是这间朋友房的成员。');
   const s=structuredClone(state),events=[];
   const emit=(type,payload={})=>{const e={type,payload};events.push(e);applyEvent(s,e);};
+  requireRule(s.status!=='deleted','这间牌桌已删除。');
+  if(command.type==='deleteRoom'){
+    if(actor!==s.hostId)throw new GameError('只有房主可以删除牌桌。',403);
+    emit('RoomDeleted',{playerId:actor});return events;
+  }
   const owner=()=>requireRule(s.players[s.turn].id===actor,'还没轮到你操作。');
   function settle(){
     const awards=ids.filter(id=>size(s,id)).flatMap(id=>bonuses(s,id));
@@ -115,9 +142,14 @@ export function decide(state,actor,command,{deck:providedDeck}={}){
     const max=Math.max(...m.remaining.map(id=>m.sizes[id])),ties=m.remaining.filter(id=>m.sizes[id]===max);
     if(ties.length>1)emit('AcquisitionOrderRequested',{choices:ties});else beginAcquisition(ties[0]);
   }
+  if(command.type==='setMode'){
+    requireRule(s.status==='lobby'&&actor===s.hostId,'只有房主可以在开局前修改游戏模式。');
+    requireRule(['classic','tycoon'].includes(command.mode),'请选择经典模式或大亨模式。');
+    emit('GameModeChanged',{mode:command.mode});return events;
+  }
   if(command.type==='start'){
     requireRule(s.status==='lobby'&&actor===s.hostId,'只有房主可以开始尚未开局的牌桌。');
-    requireRule(s.players.length>=3&&s.players.length<=6,'经典朋友房需要 3–6 位玩家。');
+    requireRule(s.players.length>=3&&s.players.length<=6,'朋友房需要 3–6 位玩家。');
     const deck=providedDeck?[...providedDeck]:shuffledDeck();
     requireRule(deck.length===108&&new Set(deck).size===108&&deck.every(t=>TILES.includes(t)),'发牌顺序无效。');
     const initial=s.players.map(p=>({id:p.id,nickname:p.nickname,tile:deck.shift()}));
@@ -125,7 +157,7 @@ export function decide(state,actor,command,{deck:providedDeck}={}){
     const first=[...initial].sort((a,b)=>sortTile(a.tile)-sortTile(b.tile))[0].id;
     const firstIndex=initial.findIndex(p=>p.id===first),order=[...initial.slice(firstIndex),...initial.slice(0,firstIndex)];
     const players=order.map(p=>({id:p.id,nickname:p.nickname,hand:deck.splice(0,6)}));
-    emit('GameStarted',{players,initialTiles:initial.map(p=>p.tile),deck});return events;
+    emit('GameStarted',{mode:s.mode,players,initialTiles:initial.map(p=>p.tile),deck});return events;
   }
   requireRule(s.status==='playing','当前没有正在进行的对局。');
   if(command.type==='declareEnd'){owner();requireRule(!s.ending&&canEnd(s),'尚未达到结束条件，或已宣布结束。');emit('GameEndDeclared');return events;}
@@ -179,11 +211,12 @@ export function decide(state,actor,command,{deck:providedDeck}={}){
   return events;
 }
 export function project(s,viewer){
+  if(s.status==='deleted')throw new GameError('这间牌桌已由房主删除。',410);
   const self=player(s,viewer);if(!self)throw new GameError('你不是这间朋友房的成员。',403);
   const m=s.merger;
-  return {name:s.name,hostId:s.hostId,status:s.status,phase:s.phase,revision:s.revision,round:s.round,turnPlayerId:s.players[s.turn]?.id,actingPlayerId:actingPlayer(s),ending:s.ending,canEnd:s.status==='playing'&&canEnd(s),board:{...s.board},discarded:[...s.discarded],remainingTiles:s.deck.length,
-    players:s.players.map(p=>({id:p.id,nickname:p.nickname})),companies:COMPANIES.map(c=>({...c,size:size(s,c.id),price:price(s,c.id),available:s.bank[c.id]})),
-    self:s.status==='lobby'?{id:self.id}:{id:self.id,cash:self.cash,stocks:{...self.stocks},hand:[...self.hand],bought:s.bought,legalTiles:self.hand.map(tile=>({tile,...inspectTile(s,tile)}))},
+  return {name:s.name,mode:s.mode||'classic',initialTiles:[...(s.initialTiles||[])],hostId:s.hostId,status:s.status,phase:s.phase,revision:s.revision,round:s.round,turnPlayerId:s.players[s.turn]?.id,actingPlayerId:actingPlayer(s),ending:s.ending,canEnd:s.status==='playing'&&canEnd(s),board:{...s.board},discarded:[...s.discarded],remainingTiles:s.deck.length,
+    players:s.players.map(p=>({id:p.id,nickname:p.nickname})),companies:COMPANIES.map(c=>({...c,size:size(s,c.id),price:price(s,c.id),available:s.bank[c.id],bonuses:bonusRates(s.mode,price(s,c.id))})),
+    self:s.status==='lobby'?{id:self.id}:{id:self.id,cash:self.cash,stocks:{...self.stocks},hand:[...self.hand],bought:s.players[s.turn].id===viewer?s.bought:0,legalTiles:self.hand.map(tile=>({tile,...inspectTile(s,tile)}))},
     choices:s.phase==='found'?[...s.founding.available]:s.phase==='survivor'?m.companies.filter(id=>m.sizes[id]===Math.max(...Object.values(m.sizes))):s.phase==='acquisition'?[...m.choices]:[],
     merger:m?{survivor:m.survivor||null,company:m.current||null,unitPrice:m.unitPrice||null}:null,
     exchangeEligible:s.phase==='exchange'&&s.players[s.turn].id===viewer?[...s.exchangeEligible]:[],

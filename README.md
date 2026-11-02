@@ -1,41 +1,55 @@
-# Acquire 朋友桌
+# 朋友桌 / Board Games
 
-中文、朋友房、真人实时联机的 Acquire 项目。当前交付为 **三套可切换的本地交互演示**，尚未实现账号、真实联机或服务端事件存储。
+同一个入口口令和账号，选择 Acquire 或《逃离绝命岛》。主页是游戏选择；`/acquire` 保留经典与大亨模式，`/survive` 提供 2024 新版、2 至 5 人实时朋友房。原有账号与 Acquire 对局无需迁移，旧 `/?room=房间码` 链接会自动进入对应游戏。
 
-## 预览
+当前多游戏版本为 **0.4.0**，已上线到 **https://bg.omnibbfb.top**。旧域名自动跳转，原有账号和 Acquire 对局保留。推送 `main` 后 CI 检查并发布镜像；配置一次 GitHub 部署授权后自动更新服务器，详见 [部署说明](docs/deployment.md)。
 
-需要 Node.js 20+，没有第三方运行依赖，预览无需 npm install。开发用的浏览器检查依赖 puppeteer-core，已通过 package-lock.json 锁定。
+```sh
+npm run dev
+# http://127.0.0.1:4173
+```
+
+逃离绝命岛使用独立的规则引擎、六角棋盘和 Squeeze 游戏界面，提供移动／登船／沉没／生物／技能动画及手机操作控件。开局布置时查看自己的宝藏，放下后分值不再出现在对局视图；技能内容仅持有者可见，攻击响应、中断和强制移动均写入事件，可重启恢复。
+
+规则与组件依据、特殊交互见 [逃离绝命岛规则基线](docs/survive-rules.md)，模块和验收方式见 [多游戏实现](docs/multigame.md)。
+
+Acquire 原有功能：
+
+中文、朋友房、真人实时联机。可选经典或大亨模式，复古报刊为默认视觉；地块手牌、现金与持股仅本人可见。每一步存为领域事件，支持断线重连与服务重启恢复。
+
+## 本地运行
+
+需要 Node.js 22.13+。运行服务没有第三方依赖。
 
 ```sh
 npm run dev
 ```
 
-打开：
+打开 http://127.0.0.1:4173，创建账号后建房或使用房间码入座。3 至 6 人，玩家使用独立身份与设备。测试同一台电脑时使用不同浏览器或隔离的浏览器配置，同一普通浏览器的标签页会共享登录身份。
 
-- 复古报刊：http://127.0.0.1:4173/?theme=newsprint
-- 证券终端：http://127.0.0.1:4173/?theme=console
-- 彩色桌游：http://127.0.0.1:4173/?theme=hum
+数据默认保存在 data/acquire.sqlite（已忽略）；DATABASE_PATH 可指定其他位置。生产环境设置 PUBLIC_URL=https://bg.omnibbfb.top 后会使用 Secure 会话 Cookie。实时更新使用 SSE + HTTP 命令；部署时关闭代理缓冲。
 
-也可以直接在浏览器打开 demo/index.html。顶部随时切换主题；偏好只在本机保存，切换不会重置示例对局。URL 中指定的主题优先于本机偏好。
+创建朋友房时选择游戏模式，房主也可在开局前修改。经典与大亨使用不同股东奖金表，详见 [规则差异](docs/rules-modes.md)。
 
-## 可试操作
+此前三主题演示在 /demo/index.html；也可用 npm run dev:demo 单独启动。
 
-1. 默认选中 8D，查看并购和本人的股票处置预览（演示不执行并购）。
-2. 选 6E 并放置，尝试购股，每回合合计最多 3 股；只有确认买入才扣款。
-3. 买入后，公告显示 6 秒再清空；刷新不回看，页面不提供交易历史。
-4. 结束回合后更换 1D：它会连接两家安全公司，属于永久非法地块。
-5. 重置后选择 6C 可体验成立 Continental 及创办人奖励。
-6. 手机纵向显示棋盘与手牌，操作区和股价表在下方；不必点小棋盘格，通过手牌和确认按钮完成操作。
-
-所有金额和玩家均为示例。示例只有本人的私有数据，没有对手手牌、余额和持股。演示不持久化游戏进度。
-
-需求见 [docs/requirements.md](docs/requirements.md)，后续 event sourcing 和隐私边界见 [docs/architecture.md](docs/architecture.md)。
-
-## 检查
+## 检查与本地 CI
 
 ```sh
-npm run check
-npm run test:demo
+npm ci
+bash ci/check.sh
+bash ci/check.sh --ui
+bash ci/check.sh --ui --image
 ```
 
-交互检查需要可用的 Chrome/Chromium 和 puppeteer-core（从本地、全局或 HALLMARK_PUPPETEER 查找），不自动安装依赖。Hallmark 渲染检查与截图保存在 .hallmark 和 artifacts 下，记录见 docs/validation.md。
+默认入口执行语法与规则/服务端测试。--ui 使用本机 Chrome/Chromium 和开发依赖 puppeteer-core；可通过 CHROME_PATH 指定浏览器。--image 构建镜像。已准备 .github/workflows/ci.yml，默认提供 GitHub Actions 工作流；本轮没有推送或触发远程 CI；工作区已有 origin，工作流提交后可在对应平台启用。其他平台可复用 ci/check.sh。
+
+## 镜像与部署
+
+Dockerfile 以非 root 用户运行，SQLite 数据目录为 /app/data，服务端口 3000，健康检查 /healthz。Compose 与 Nginx 配置在 deploy/。
+
+日常推送 `main` 后由 GitHub Actions 检查、发布 GHCR 镜像并自动更新服务器。维护脚本 `tools/release.py` 会递归核对镜像与源码、上传镜像、备份配置和数据库、重放现有牌桌，然后只更新原 `acquire` Compose 服务并测试/重载 Nginx。入口口令通过 SITE_ACCESS_CODE 配置并在升级时保留；本机发布信息保存在被忽略的 `.local/`。旧 `tools/deploy.py` 仅作为首次单游戏部署的历史工具保留。
+
+已上线：https://bg.omnibbfb.top。入口口令沿用原配置，之后创建或登录同一玩家账号，选择游戏。Nginx 不弹出用户名和密码窗口；https://acquire.omnibbfb.top 保留路径与邀请参数跳转。
+
+详细需求见 [docs/requirements.md](docs/requirements.md)，实现约束见 [docs/architecture.md](docs/architecture.md)，验证记录见 [docs/validation.md](docs/validation.md)。上线与回滚记录见 [docs/deployment.md](docs/deployment.md)。

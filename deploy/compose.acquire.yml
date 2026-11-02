@@ -1,12 +1,13 @@
 services:
   acquire:
-    image: acquire:0.2.0
+    image: board-games:0.4.0
     restart: unless-stopped
     environment:
       HOST: 0.0.0.0
       PORT: "3000"
       DATABASE_PATH: /app/data/acquire.sqlite
-      PUBLIC_URL: https://acquire.omnibbfb.top
+      PUBLIC_URL: https://bg.omnibbfb.top
+      SITE_ACCESS_CODE: acquire
     volumes:
       - ./acquire/data:/app/data
     networks:

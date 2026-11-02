@@ -1,4 +1,5 @@
 FROM node:22-bookworm-slim
+LABEL org.opencontainers.image.source="https://github.com/OmniBBFB/board-games"
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 DATABASE_PATH=/app/data/acquire.sqlite
 COPY --chown=node:node package.json ./

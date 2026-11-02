@@ -1,0 +1,78 @@
+name: Board games CI and release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: board-games-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.publish.outputs.image }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install development dependencies
+        run: npm ci --ignore-scripts
+      - name: Verify rules, browsers and production image
+        run: bash ci/check.sh --ui --image
+      - name: Publish the verified image
+        id: publish
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          image="ghcr.io/omnibbfb/board-games:sha-${GITHUB_SHA}"
+          printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag acquire:check "$image"
+          docker push "$image"
+          digest=$(docker image inspect "$image" --format '{{range .RepoDigests}}{{println .}}{{end}}' | awk '/^ghcr.io\/omnibbfb\/board-games@sha256:/{print; exit}')
+          test -n "$digest"
+          printf 'image=%s\n' "$digest" >> "$GITHUB_OUTPUT"
+          printf 'Published verified image `%s`\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+  deploy:
+    needs: verify
+    if: needs.verify.outputs.image != '' && vars.BG_AUTO_DEPLOY == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      packages: read
+    environment: production
+    steps:
+      - name: Deploy the pinned image to the existing Compose service
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.BG_DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.BG_DEPLOY_KNOWN_HOSTS }}
+          DEPLOY_HOST: ${{ vars.BG_DEPLOY_HOST }}
+          IMAGE: ${{ needs.verify.outputs.image }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
+          test -n "$DEPLOY_HOST"
+          install -d -m 700 "$RUNNER_TEMP/bg-ssh"
+          trap 'rm -f "$RUNNER_TEMP/bg-ssh/key"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$RUNNER_TEMP/bg-ssh/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$RUNNER_TEMP/bg-ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/bg-ssh/key"
+          python3 -c 'import json,os; print(json.dumps({"image":os.environ["IMAGE"],"actor":os.environ["GITHUB_ACTOR"],"registryToken":os.environ["REGISTRY_TOKEN"]}))' |
+            ssh -i "$RUNNER_TEMP/bg-ssh/key" -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/bg-ssh/known_hosts" "$DEPLOY_HOST" deploy
+      - name: Check HTTPS and the shared portal
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-delay 2 https://bg.omnibbfb.top/healthz
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' https://acquire.omnibbfb.top/)" = 308

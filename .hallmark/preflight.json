@@ -1,17 +1,38 @@
 {
-  "scanned": "2026-10-28",
+  "scanned": "2026-11-02",
   "findings": {
-    "fonts": "No existing project; local CJK fonts available",
-    "palette": "No existing palette",
-    "framework": "Buildless HTML/CSS/JS demo; Node static preview server",
-    "motion": "State only"
+    "fonts": "public/island/tokens.css:16 and theme.css:7, one local Chinese sans family for game controls; existing Acquire themes remain independent",
+    "palette": "public/island/tokens.css:13, Squeeze forest surfaces, warm white ink and peach actions; theme.css declares ocean and physical-piece colors",
+    "framework": "package.json: buildless Node HTTP/SSE, native ES modules and SQLite",
+    "spacing": "public/island/tokens.css:3 and theme.css: 1480px centered shell, labelled controls for narrow viewports",
+    "motion": "public/island/app.js: position transitions; theme.css: sinking, creature-result and volcano feedback with reduced-motion fallback"
   },
   "preserve": [
-    "Confirmed game requirements"
+    "Acquire rules, three visual themes and existing accounts/events",
+    "Shared entry-code and HttpOnly player sessions, transactional event persistence"
   ],
   "introduce": [
-    "Three Hallmark app themes",
-    "Shared game interface",
-    "Responsive private controls"
-  ]
+    "Shared portal and typed room dispatch",
+    "Squeeze sea-island game screen, original SVG game components and state animations",
+    "2024 Survive rules, hidden abilities and suspended attack resolution"
+  ],
+  "responsiveFollowUp": {
+    "target": "public/survive.html authenticated game screen",
+    "evidence": [
+      "public/island/theme.css:113 table metadata",
+      "public/island/theme.css:130 fixed 440px board reservation",
+      "public/island/theme.css:251 wide-screen rules"
+    ],
+    "preserve": [
+      "Squeeze palette and native Chinese font tokens",
+      "all links, IDs, forms, routes and gameplay handlers",
+      "layouts up to 1100px including the accepted half-screen board"
+    ],
+    "introduce": [
+      "compact metadata above 75rem",
+      "larger board using recovered vertical space",
+      "bounded board size on ultrawide screens"
+    ],
+    "scope": "targeted responsive adjustment, full redesign unnecessary"
+  }
 }

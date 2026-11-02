@@ -1,8 +1,9 @@
-import json, subprocess, time, urllib.request, urllib.error
+import json, subprocess, sys, time, urllib.request, urllib.error
 
 def docker(*args):
     return subprocess.check_output(['docker', *args], text=True).strip()
-container = docker('run', '--detach', '--rm', '--publish', '127.0.0.1::3000', 'acquire:0.2.0')
+image = sys.argv[1] if len(sys.argv) > 1 else 'acquire:0.3.0'
+container = docker('run', '--detach', '--rm', '--publish', '127.0.0.1::3000', image)
 try:
     port = docker('port', container, '3000/tcp').split(':')[-1]
     base = 'http://127.0.0.1:' + port
@@ -21,6 +22,17 @@ try:
     with urllib.request.urlopen(request) as response:
         assert json.load(response)['user']['username'] == 'image_test'
         cookie = response.headers['Set-Cookie'].split(';')[0]
+    rooms = {}
+    for game in ['acquire', 'survive']:
+        payload = json.dumps({'name': '镜像验证-' + game, 'gameType': game}).encode()
+        request = urllib.request.Request(base + '/api/rooms', data=payload, headers={'Content-Type': 'application/json', 'Cookie': cookie})
+        with urllib.request.urlopen(request) as response:
+            room = json.load(response)['room']
+            assert room['gameType'] == game
+            rooms[game] = room['id']
+    for route, marker in [('/', b'choose-survive'), ('/acquire', b'identity-form'), ('/survive', b'island-board'), ('/island/app.js', b'layoutFor'), ('/island/geometry.js', b'rescue-')]:
+        with urllib.request.urlopen(base + route) as response:
+            assert marker in response.read(), route + ' missing from image'
     docker('restart', container)
     port = docker('port', container, '3000/tcp').split(':')[-1]
     base = 'http://127.0.0.1:' + port
@@ -36,6 +48,10 @@ try:
             time.sleep(0.25)
     else:
         raise RuntimeError('Identity did not recover after restart: ' + str(last_error))
-    print('PASS production image health, non-root runtime, registration and identity persistence across container restart')
+    for game, room_id in rooms.items():
+        request = urllib.request.Request(base + '/api/rooms/' + room_id, headers={'Cookie': cookie})
+        with urllib.request.urlopen(request) as response:
+            assert json.load(response)['room']['gameType'] == game
+    print('PASS production image routes, nested island assets, non-root runtime and both typed rooms/identity across restart')
 finally:
     subprocess.run(['docker', 'rm', '--force', '--volumes', container], check=True, stdout=subprocess.DEVNULL)

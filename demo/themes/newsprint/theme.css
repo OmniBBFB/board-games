@@ -8,3 +8,6 @@ html[data-theme="newsprint"] .wordmark { font-weight: 700; }
 html[data-theme="newsprint"] .room-heading h1 { font-weight: 700; }
 html[data-theme="newsprint"] .board-frame { border-block: 3px double var(--color-rule-2); }
 html[data-theme="newsprint"] .section-heading { border-bottom: 1px solid var(--color-rule); padding-bottom: var(--space-xs); }
+
+html[data-theme="newsprint"] .masthead { min-block-size: calc(var(--space-xl) * 2); padding-block: var(--space-md); row-gap: var(--space-xs); }
+html[data-theme="newsprint"] .wordmark { display: block; flex-shrink: 0; line-height: 1.25; }

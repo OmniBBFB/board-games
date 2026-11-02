@@ -1,6 +1,6 @@
 {
-  "name": "acquire-friends",
-  "version": "0.2.0",
+  "name": "board-games-friends",
+  "version": "0.4.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,7 +10,9 @@
     "start": "node server/app.mjs",
     "dev:demo": "node tools/serve.mjs",
     "test": "node --test test/*.test.mjs",
-    "test:ui": "node tools/check-live.mjs"
+    "test:ui": "node tools/check-live.mjs",
+    "test:survive": "node tools/check-survive.mjs",
+    "test:survive:design": "node tools/check-survive-render.mjs"
   },
   "engines": {
     "node": ">=22.13"

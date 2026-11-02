@@ -1,0 +1,11 @@
+/* Hallmark · shape: app screen · genre: editorial · theme: Newsprint (user selected) · nav: wordmark · signature: one entry code field · states: idle, submitting, invalid, entering · posture: restrained · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S4 R5 V4 · weakest: E, reuse the existing control and paper tokens */
+html, body { overflow-x: clip; }
+.gate-page { min-height: calc(100svh - 80px); display: grid; align-items: start; justify-items: center; padding-top: var(--space-2xl); }
+.gate-form { width: 100%; max-width: 26rem; }
+.gate-form h1 { font-size: 28px; line-height: 1.4; text-wrap: balance; }
+.gate-form > p { margin-top: var(--space-md); }
+.gate-form label { margin-top: var(--space-xl); }
+.gate-form button:active { transform: translateY(1px); }
+.gate-form input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }
+@media (max-width: 680px) { .gate-page { padding-top: var(--space-xl); } .gate-form h1 { font-size: 25px; } }

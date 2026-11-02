@@ -1,5 +1,6 @@
 /* Hallmark · shape: app screen · genre: editorial · theme: Newsprint (selected by user) · nav: identity and private rooms · signature: shared city and private holdings · states: loading, empty, error, lobby, playing, paused, finished · posture: restrained · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V4 · weakest: E, keep account and room flows explicit and use the existing playing surface */
+/* Hallmark · finish-review: in-thread · ship · real login, lobby, game and phone captures reviewed; no open design findings */
 :root { --entry-measure: 70ch; }
 [hidden] { display: none !important; }
 input, select { min-height: 44px; width: 100%; min-width: 0; border: 1px solid var(--color-muted); border-radius: var(--radius-control); background: var(--color-paper-2); color: var(--color-ink); padding: var(--space-xs) var(--space-sm); font: 400 16px/1.5 var(--font-body); outline: 2px solid transparent; outline-offset: -3px; }
@@ -13,7 +14,7 @@ form button[type="submit"] { margin-top: var(--space-lg); }
 .global-error, .form-feedback { min-height: 1.6em; color: var(--color-danger); font-size: var(--text-sm); padding-block: var(--space-xs); }
 .entry-screen { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(280px, 0.7fr); align-items: start; gap: var(--space-2xl); padding-block: var(--space-xl) var(--space-2xl); }
 .entry-intro h1 { font-size: 40px; line-height: 1.35; }
-.entry-intro p { margin-top: var(--space-lg); max-width: 40ch; line-height: 1.8; }
+.entry-intro p { margin-top: var(--space-lg); max-width: 45ch; line-height: 1.8; }
 .entry-intro a { display: inline-flex; align-items: center; min-height: 44px; margin-top: var(--space-lg); }
 .identity-area { border-left: 1px solid var(--color-rule); padding-left: var(--space-xl); }
 .identity-tabs { display: flex; gap: var(--space-xs); margin-bottom: var(--space-lg); border-bottom: 1px solid var(--color-rule); }
@@ -58,3 +59,12 @@ form button[type="submit"] { margin-top: var(--space-lg); }
 html, body { overflow-x: clip; }
 button:active, summary:active { transform: translateY(1px); }
 h1, h2, h3, .wordmark { text-wrap: balance; }
+
+#announcement { pointer-events: none; }
+
+.lobby-settings { max-width: 36rem; margin-block: var(--space-lg); }
+.lobby-settings select { max-width: 20rem; }
+.setup-note { margin-bottom: var(--space-md); }
+.buy-row .company-square { vertical-align: middle; }
+
+.delete-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-sm); }
