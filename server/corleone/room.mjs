@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {GameError} from '../game.mjs';
 import {components, missingComponents, startGame} from './setup.mjs';
-import {familyAction, familyView} from './actions.mjs';
+import {businessView, familyAction, familyView} from './actions.mjs';
 import {settle, settlementView} from './settlement.mjs';
 import {nextAct} from './entracte.mjs';
 
@@ -74,7 +74,19 @@ export function project(state, viewer) {
     pendingComponents:missingComponents()};
   const view = state.game.phase === 'familyBusiness' ? familyView(state.game,viewer)
     : settlementView(state.game,viewer);
-  return {...base,...view,players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
+  const game=state.game;
+  function counts(cards,key) {
+    const result={};
+    for (const card of cards) result[card[key]]=(result[card[key]] ?? 0)+1;
+    return result;
+  }
+  const supply={
+    jobs:game.decks.jobs.length, discardedJobs:game.piles.jobDiscard.length,
+    allies:[1,2,3].map(act=>game.decks.allies?.[act]?.length ?? 0),
+    cash:counts(game.piles.money,'value'), goods:counts(game.piles.goods,'good'),
+  };
+  return {...base,...view,supply,publicJobs:structuredClone(game.publicJobs),
+    businesses:view.businesses ?? businessView(game),players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
 }
 
 export function preview() { throw new GameError('无额外预览',403); }

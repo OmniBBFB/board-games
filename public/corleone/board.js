@@ -1,3 +1,4 @@
+import {emblem} from './economy.js';
 // Coordinates are display geometry. Ownership, adjacency and availability come from the room.
 const districts = [
   ['华尔街',280,404,'173,352 388,331 350,416 275,474 154,459'],
@@ -27,9 +28,13 @@ export function drawBoard(room, nickname, label, onPlace) {
   section.append(el('h3','纽约地盘'));
   const map=el('div',null,'city-map');
   // All interpolated geometry belongs to this illustration, independent of user data.
-  map.innerHTML='<svg viewBox="0 0 800 490" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="streets" width="24" height="17" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)"><path d="M0 2H24 M2 0V17 M13 2V17" class="street"/></pattern></defs>'+
+  map.innerHTML='<svg viewBox="0 0 800 490" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ripples" width="34" height="13" patternUnits="userSpaceOnUse"><path d="M2 5q4 -2 8 0t8 0 M23 10h6" class="ripple"/></pattern><pattern id="streets" width="24" height="17" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)"><path d="M0 2H24 M2 0V17 M13 2V17" class="street"/></pattern></defs><rect width="800" height="490" fill="url(#ripples)"/>'+
     districts.map((d,i)=>'<polygon class="land land-'+i+'" points="'+d[3]+'"/><polygon fill="url(#streets)" points="'+d[3]+'"/>').join('')+
     '<path class="park" d="M361 100l40 30-49 36-23-18z"/><text x="60" y="227" class="water-label" transform="rotate(-68 60 227)">Hudson River</text><text x="543" y="175" class="water-label" transform="rotate(-58 543 175)">East River</text></svg>';
+  const markings=el('img',null,'atlas-markings');
+  markings.src='/corleone/atlas-markings.svg';
+  markings.alt='';
+  map.append(markings);
   const detail=el('div',null,'map-detail');
   const nodes=[];
   function buttonAt(title,cls,x,y,describe) {
@@ -65,6 +70,28 @@ export function drawBoard(room, nickname, label, onPlace) {
       for(const p of room.board.placements.filter(p=>p.space===null && p.turfs.includes(turf.id))) detail.append(el('p',occupant(p)));
     });
     b.append(el('strong',name),el('small',turf.name));
+    const strip=el('span',null,'shops-on-map');
+    const descriptions=[];
+    for(const [i,id] of turf.businesses.entries()) {
+      const shop=room.businesses?.[id];
+      if (!shop) continue;
+      const tile=el('span',null,'shop-token');
+      const title=(i?'新增商铺':'初始商铺')+'，前场 '+shop.front.map(label).join('、')+'，后场 '+shop.back.map(label).join('、');
+      descriptions.push(title);
+      tile.dataset.shop=id;
+      tile.title=title;
+      for(const icon of shop.front) tile.append(emblem(icon,label(icon)));
+      strip.append(tile);
+    }
+    b.append(strip);
+    b.setAttribute('aria-label',[name,...descriptions].join('。'));
+    strip.addEventListener('click',event=>{
+      const tile=event.target.closest('.shop-token');
+      if(!tile) return;
+      event.stopPropagation();
+      b.click();
+      if(canPlace && mine.reserve.includes('thug') && !placement(tile.dataset.shop)) onPlace('shop',tile.dataset.shop);
+    });
     for(const piece of room.board.placements.filter(p=>turf.businesses.includes(p.space) || (p.space===null && p.turfs.includes(turf.id)))) {
       b.append(el('span',occupant(piece)));
     }
@@ -78,6 +105,7 @@ export function drawBoard(room, nickname, label, onPlace) {
       detail.append(el('h4','家族站位 '+(space.space+1)),el('p','相邻地盘　'+near),el('p',status));
       if(canPlace && space.available && mine.reserve.some(f=>f!=='thug')) pick('space',space.space,'选择此站位派出成员');
     });
+    b.dataset.space=String(space.space);
     b.textContent=piece?label(piece.figure):space.space+1;
     b.classList.toggle('closed',!space.available && !piece);
     b.classList.toggle('occupied',Boolean(piece));

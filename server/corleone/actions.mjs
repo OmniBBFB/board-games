@@ -323,6 +323,11 @@ export function familyAction(game, actor, cmd, nextInt = randomInt) {
 }
 
 
+export function businessView(state) {
+  return Object.fromEntries(state.board.turfs.flatMap(t => t.businesses.map(id =>
+      [id, ledger.rules.printedBusinesses.value[id] ?? state.businessDefinitions?.[id]])));
+}
+
 export function familyView(state, viewer) {
   const group = state.action?.groups[0];
   const id = group?.id ?? state.players[state.turn].id;
@@ -330,8 +335,7 @@ export function familyView(state, viewer) {
     act:state.act, phase:state.phase, board:state.board, actingPlayerId:id,
     firstPlayerId:state.players[state.first].id, publicJobs:state.publicJobs,
     allies:state.allies, revealedMoney:state.revealedMoney,
-    businesses:Object.fromEntries(state.board.turfs.flatMap(t => t.businesses.map(id =>
-      [id, ledger.rules.printedBusinesses.value[id] ?? state.businessDefinitions?.[id]]))),
+    businesses:businessView(state),
     spaces:ledger.rules.familySpaces.value.map((turfs,space) => ({
       space, turfs,
       available:!state.board.placements.some(p => p.space === space) &&

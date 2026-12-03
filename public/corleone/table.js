@@ -1,226 +1,165 @@
-import {drawBoard} from './board.js';
-const names = {
-  cantRefuse:'无法拒绝',backroomDeal:'密室交易',extortion:'敲诈',muscledOut:'驱离',
-  muscleIn:'重新派遣',intimidation:'威慑',takeTheCannoli:'带走甜点',driveByShooting:'飞车袭击',
-  carBomb:'汽车炸弹',giveCash:'交出现金',offerDiscard:'弃一张牌',pickDiscard:'选择弃牌入箱',mayor:'市长',unionBoss:'工会会长',policeChief:'警察局长',hotelOwner:'酒店老板',
-  familySoldier:'家族士兵',hiredMuscle:'雇佣打手',smallTimeBookie:'小庄家',
-  policeEvidenceManager:'证物管理员',hollywoodProducer:'好莱坞制片人',
-  bank1:'从公库直接存入 $1',chooseGood:'领取普通货物',thug:'打手',don:'家主',consigliere:'顾问',heir:'继承人',gun:'枪',booze:'酒',
-  bloodMoney:'血钱',narcotics:'毒品',suitcase:'存入一张现金',first:'取得马头标记',job:'抽两张任务选一张',
-  exchange1:'弃一张得 $5',exchange2:'弃两张得 $5',exchange3:'弃三张得 $3 和 $5',exchangeGoods:'弃牌换货物',
-  shakedown:'勒索',taxAdvisor:'税务顾问',familyAccountant:'家族会计',capo:'头目',
-};
-const label = key => names[key] || (/^money\d$/.test(key) ? '领取 $'+key.at(-1) : key);
-function cardName(c) {
-  if (c.kind === 'money') return '$'+c.value;
-  if (c.kind === 'job' && c.cost) return label(c.type)+'（'+c.cost.map(label).join('、')+' → '+c.moneyCards.map(v=>'$'+v).join(' + ')+'）';
-  return label(c.type || c.good) + (c.kind === 'ally' ? ' · 第 '+c.act+' 幕' : '');
-}
-function element(tag, text) {
-  const node = document.createElement(tag);
-  node.textContent = text;
-  return node;
-}
-function button(parent, text, fn) {
-  const b = element('button',text);
-  b.type = 'button';
-  b.onclick = fn;
-  parent.append(b);
-}
-function select(parent, prompt, entries) {
-  const wrapper = element('label',prompt+' ');
-  const input = element('select','');
-  for (const [id,text] of entries) input.add(new Option(text,id));
-  wrapper.append(input); parent.append(wrapper);
-  return input;
-}
-function cards(parent, title, values) {
-  const group = element('fieldset','');
-  group.append(element('legend',title));
-  for (const c of values) {
-    const row = element('label','');
-    const input = document.createElement('input');
-    input.type='checkbox'; input.value=c.id;
-    row.className='hand-card';
-    row.dataset.kind=c.kind;
-    row.append(input,element('small',({money:'现金',job:'任务',ally:'盟友',good:'货物',goods:'货物'})[c.kind] || '货物'),element('strong',cardName(c)));
-    group.append(row);
-  }
-  parent.append(group);
-  return () => Array.from(group.querySelectorAll(':checked'),el=>el.value);
-}
+import {area,button,icon,name,node,title} from './play/kit.js';
+import {commands} from './play/actions.js';
+import {board} from './play/board.js';
 
-export function renderGame(parent, room, viewer, send) {
-  // Presence-only updates must preserve draft bids, tribute selections and targets.
-  const key = [room.id,room.revision,room.paused].join('/');
-  if (parent.dataset.key === key) return;
-  parent.dataset.key=key;
-  parent.replaceChildren();
-  const self = room.players.find(p=>p.id===viewer);
-  const nickname = id => room.players.find(p=>p.id===id)?.nickname || '中立';
-  const turfName = id => id==='park'?'中央公园':room.board.turfs[id-1].name;
-  const phases = {familyBusiness:'家族行动',turfWar:'地盘争夺',bid:'暗标',pickAlly:'选择盟友',tribute:'进贡',finished:'终局'};
-  parent.append(element('h2','第 '+room.act+' 幕 · '+phases[room.phase]));
-  const targets = {};
-  const map = drawBoard(room,nickname,label,(kind,id)=>{
-    const target=targets[kind];
-    if (!target) return;
-    target.value=String(id);
-    target.focus();
-    target.scrollIntoView({block:'center'});
-  });
-  parent.append(map);
-  const panel=element('section','');
-  panel.className='action-panel';
-  parent.append(panel);
-  parent=panel;
-  if (room.revealedMoney) {
-    const fact = room.revealedMoney;
-    const values = fact.values ?? [fact.value];
-    if (values.length) parent.append(element('p','最近公开入箱：'+nickname(fact.playerId)+' '+values.map(v=>'$'+v).join('、')));
+let screen, previous, draft, lastView;
+function section(caption,cls){
+  const el=node('section','',cls);
+  el.append(node('h2',caption));return el;
+}
+function fresh(){return {mode:null,space:undefined,fields:{},cards:new Set(),inspect:null,zoom:1};}
+export function renderGame(parent,r,viewer,send,manage){
+  const me=r.players.find(p=>p.id===viewer);
+  if(!screen){
+    for(let child=parent;child.parentElement && child!==document.body;child=child.parentElement){
+      for(const peer of child.parentElement.children)if(peer!==child)peer.inert=true;
+    }
+    const root=parent.attachShadow({mode:'open'});
+    screen=node('div','','empire-screen');root.append(screen);
+    const css=document.createElement('link');css.rel='stylesheet';css.href='/corleone/play/screen.css';root.prepend(css);
   }
-  if (room.phase === 'finished') {
-    for (const s of room.scores) parent.append(element('p',nickname(s.id)+' · $'+s.total+'（地盘 '+s.turfs+'，任务颜色 '+s.colors+'）'));
-    parent.append(element('strong','获胜家族：'+room.winners.map(nickname).join('、')));
-    return;
-  }
-  parent.append(element('p','手提箱：'+(self.suitcase.map(cardName).join('、') || '空')));
-  const controls = element('fieldset','');
-  controls.disabled=room.paused;
-  parent.append(controls);
-  if (room.phase === 'bid') {
-    if (self.submitted) return controls.append(element('p','已提交，等待揭标'));
-    const selected = cards(controls,'选择箱中的出价现金，可空标',self.suitcase.filter(c=>c.kind==='money'));
-    return button(controls,'提交暗标',()=>send({type:'bid',cards:selected()}));
-  }
-  if (room.phase === 'pickAlly') {
-    controls.append(element('p','轮到 '+nickname(room.picking)+' 选择盟友'));
-    if (room.picking === viewer) room.allies.forEach(c=>button(controls,cardName(c),()=>send({type:'pickAlly',card:c.id})));
-    return;
-  }
-  if (room.phase === 'tribute') {
-    const limit = room.handLimit;
-    if (self.hand.length <= limit) return controls.append(element('p','已完成进贡，等待其他家族'));
-    const selected = cards(controls,'请选择 '+(self.hand.length-limit)+' 张弃牌',self.hand);
-    return button(controls,'确认进贡',()=>send({type:'tribute',cards:selected()}));
-  }
-  if (room.phase === 'turfWar') {
-    if (room.markerOwner !== viewer) return;
-    room.board.turfs.forEach(t => t.control.forEach((owner,index) => {
-      if (owner===viewer) button(controls,t.name+' · 从底部数第 '+(index+1)+' 枚',()=>send({type:'controlMarker',replacement:{turf:t.id,index}}));
+  const key=r.id+'/'+r.revision;
+  if(previous!==key){draft=fresh();previous=key;}
+  const snapshot=JSON.stringify(r);
+  if(lastView===snapshot)return;
+  lastView=snapshot;
+  const d=draft;
+  const who=id=>r.players.find(p=>p.id===id)?.nickname || '中立';
+  const inTurn=r.actingPlayerId===viewer;
+  function refresh(){
+    const top=screen.querySelector('.map-scroll')?.scrollTop||0,left=screen.querySelector('.map-scroll')?.scrollLeft||0;
+    const railScroll=screen.querySelector('.ledger')?.scrollTop||0;
+    const sideScroll=screen.querySelector('.supply')?.scrollTop||0;
+    const dockScroll=screen.querySelector('.details')?.scrollTop||0;
+    const handScroll=screen.querySelector('.card-row')?.scrollLeft||0;
+    const focus=screen.getRootNode().activeElement;
+    const controlSelector='button, select, a';
+    const focusIndex=focus && [...screen.querySelectorAll(controlSelector)].indexOf(focus);
+    screen.replaceChildren();
+    const head=node('header','','play-head');
+    const brand=node('strong','柯里昂帝国','wordmark');brand.prepend(icon('suitcase'));
+    const current=r.actingPlayerId??r.picking??r.markerOwner;
+    head.append(brand,node('span','第 '+r.act+' 幕 / 4'),node('b',name(r.phase)),
+      node('span',r.paused?'对局暂停':current!=null?(current===viewer?'你的回合':who(current)+'行动'):r.phase==='finished'?'已结束':'同时结算','turn'));
+    const back=node('a','离开牌桌');back.href='/corleone';head.append(back);
+    const supply=section('公共供应','supply');
+    function stock(k,label,n){
+      const row=node('div','','stock-line');row.append(icon(k),node('span',label),node('b',String(n)));supply.append(row);
+    }
+    supply.append(node('h3','金库'));
+    for(const v of [1,2,3,5])stock('money','$'+v,r.supply.cash[v]||0);
+    supply.append(node('h3','货物'));
+    for(const k of ['gun','booze','bloodMoney','narcotics'])stock(k,name(k),r.supply.goods[k]||0);
+    supply.append(node('h3','公共牌堆'));
+    stock('job','任务',r.supply.jobs);stock('job','弃牌',r.supply.discardedJobs);
+    r.supply.allies.forEach((n,i)=>stock('ally','第 '+(i+1)+' 幕',n));
+    const legend=node('p','方位商铺领取前场收益。圆形站位领取相邻商铺的后场收益。','hint');supply.append(legend);
+
+    const ledger=node('aside','','ledger');
+    const roster=section('家族总览','roster'),table=node('table');
+    const hdr=node('tr');for(const h of ['家族','手牌','待派','地盘'])hdr.append(node('th',h));table.append(hdr);
+    for(const p of r.players){
+      const row=node('tr');row.classList.toggle('mine',p.id===viewer);
+      const controls=r.board.turfs.filter(t=>t.control.at(-1)===p.id).length;
+      for(const val of [p.nickname+(p.id===viewer?'（你）':''),p.handCount,p.reserve?.length??'—',controls])row.append(node('td',String(val)));
+      table.append(row);
+    }
+    roster.append(table);ledger.append(roster);
+    if(me.reserve?.length){
+      const reserve=section('待派人物','reserve');
+      for(const figure of new Set(me.reserve)){
+        const piece=node('span',name(figure)+' ×'+me.reserve.filter(f=>f===figure).length);
+        piece.prepend(icon('ally'));reserve.append(piece);
+      }
+      ledger.append(reserve);
+    }
+    function selectCard(c){
+      d.mode=c.kind;d.fields={card:c.id};d.space=undefined;d.inspect=null;refresh();
+    }
+    const market=section('公共任务','market'),contracts=node('div','','contracts');
+    for(const c of r.publicJobs){
+      if(!c){contracts.append(node('span','空位','empty'));continue;}
+      const b=button('',()=>{if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused)selectCard(c);else{d.inspect=c;refresh();}},'contract '+c.color);
+      b.append(node('b',title(c)),node('small',c.cost.map(name).join('、')),node('strong','赏金 $'+c.moneyCards.reduce((a,b)=>a+b,0)));
+      contracts.append(b);
+    }
+    market.append(contracts);ledger.append(market);
+    const allies=section('本幕盟友','allies');
+    for(const c of r.allies||[]){const item=node('p',title(c));item.prepend(icon('ally'));allies.append(item);}
+    if(!r.allies?.length)allies.append(node('p','无公开盟友'));
+    ledger.append(allies);
+    const intel=section('地盘档案','intel');
+    if(d.inspect?.kind)intel.append(node('b',title(d.inspect)),node('p',d.inspect.effect));
+    else {
+      const turf=r.board.turfs.find(t=>t.id===d.inspect) || r.board.turfs[0];
+      intel.append(node('h3',area(turf.id)+' / '+turf.name),node('p',turf.control.length?'控制家族　'+who(turf.control.at(-1)):'尚无家族控制'));
+      for(const id of turf.businesses){
+        const def=r.businesses[id],p=r.board.placements.find(x=>x.space===id);
+        intel.append(node('p','前场　'+def.front.map(name).join('、')+'\n后场　'+def.back.map(name).join('、')+(p?'\n占位　'+who(p.family)+' '+name(p.figure):'')));
+      }
+    }
+    ledger.append(intel);
+    const bag=section('我的手提箱','bag');bag.append(node('p',me.suitcase?.map(title).join('、')||'空'));
+    if(r.revealedMoney){const fact=r.revealedMoney;bag.append(node('p','公开入箱　'+who(fact.playerId)+'　'+(fact.values??[fact.value]).map(v=>'$'+v).join('、')));}
+    ledger.append(bag);
+    const settings=node('details','','room-settings');
+    settings.append(node('summary','牌桌设置'),node('p',r.name+' / '+r.id));
+    const feedback=node('small','');
+    settings.append(button('复制邀请链接',async()=>{
+      try{if(await manage.invite())feedback.textContent='已复制邀请链接';}
+      catch(error){feedback.textContent=error.message;}
+    }),feedback);
+    if(r.hostId===viewer)settings.append(button('删除牌桌',async()=>{
+      if(!window.confirm('删除这间牌桌？'))return;
+      try{await send({type:'deleteRoom'});}catch(error){feedback.textContent=error.message;}
     }));
-    return button(controls,'放弃放置标记',()=>send({type:'controlMarker',replacement:null}));
-  }
-  controls.append(element('p','轮到 '+nickname(room.actingPlayerId)));
-  if (room.actingPlayerId !== viewer) return;
-  if (room.offeredJobs) {
-    room.offeredJobs.forEach(c=>button(controls,cardName(c),()=>send({type:'keepJob',card:c.id})));
-    return;
-  }
-  const payingFromCase = room.icons?.includes('giveCash');
-  const hand = payingFromCase ? cards(controls,'从箱中选择现金',self.suitcase.filter(c=>c.kind==='money'))
-    : cards(controls,'手牌',self.hand);
-  if (room.icons) {
-    const good = (room.icons.includes('exchangeGoods') || room.icons.includes('chooseGood')) && select(controls,'换取货物',['gun','booze','bloodMoney'].map(g=>[g,label(g)]));
-    for (const icon of new Set(room.icons)) {
-      const fields = [];
-      function field(key,title,options) {
-        const box = select(controls,title,options.map(([value,text])=>[JSON.stringify(value),text]));
-        fields.push([key,box]);
-      }
-      if (['intimidation','carBomb'].includes(icon)) field('turf','地盘',room.board.turfs.map(t=>[t.id,t.name]));
-      if (icon==='intimidation') {
-        const markers = room.board.turfs.flatMap(t=>t.control.flatMap((id,index)=>
-          id===viewer ? [[{turf:t.id,index},t.name+' · '+(index+1)]] : []));
-        if (markers.length>=9) field('replacement','移用标记',[[null,'放弃放置'],...markers]);
-      }
-      if (icon==='extortion') field('victim','目标家族',room.players.filter(p=>p.id!==viewer).map(p=>[p.id,p.nickname]));
-      if (icon==='pickDiscard') field('pick','存入箱中',[[null,'不取牌'],...room.discards.map(c=>[c.id,cardName(c)])]);
-      if (['muscledOut','muscleIn','takeTheCannoli','driveByShooting'].includes(icon)) {
-        const pieces = room.board.placements.filter(p => icon==='muscledOut' || (icon==='muscleIn' ? p.family===viewer :
-          p.family!=null && p.family!==viewer && (icon!=='takeTheCannoli' || p.figure==='thug')));
-        const options = pieces.map(p=>[p.space,nickname(p.family)+' · '+label(p.figure)+' · '+p.turfs.map(turfName).join('/')]);
-        if (icon==='driveByShooting') {
-          for (const key of ['firstTarget','secondTarget']) field(key,'袭击目标',[[null,'不选择'],...options]);
-        } else field('target','人物',options);
-        if (['muscledOut','muscleIn'].includes(icon)) {
-          const places = room.spaces.map(s=>[s.space,'圆位 '+(s.space+1)+' · '+s.turfs.map(turfName).join('/')]);
-          const shops = room.board.turfs.flatMap(t=>t.businesses.map((id,i)=>[id,t.name+' · 商铺 '+(i+1)]));
-          field('destination','新位置',[...places,...shops,...room.board.turfs.map(t=>[t.id,'警察局长 · '+t.name])]);
-          field('controllerFirst','领取顺序',[[false,'行动家族先'],[true,'控制家族先']]);
+    ledger.append(settings);
+    if(r.scores?.length){const scores=section('最终结算','scores');scores.append(node('strong','获胜家族　'+r.winners.map(who).join('、')));for(const s of r.scores)scores.append(node('p',who(s.id)+'　$'+s.total));ledger.prepend(scores);}
+
+    const hand=section(r.phase==='bid'||r.icons?.includes('giveCash')?'箱中出价现金':'我的手牌','hand');
+    const strip=node('div','','card-row'),inCase=r.phase==='bid'||r.icons?.includes('giveCash');
+    for(const c of inCase?me.suitcase.filter(c=>c.kind==='money'):me.hand){
+      const selected=d.cards.has(c.id);
+      const b=button('',()=>{
+        if(d.cards.has(c.id))d.cards.delete(c.id);else d.cards.add(c.id);
+        if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused&&['job','ally'].includes(c.kind)&&r.phase==='familyBusiness'){
+          d.mode=c.kind;d.fields={card:c.id};d.cards.delete(c.id);
         }
+        refresh();
+      },'hand-tile '+c.kind);
+      b.setAttribute('aria-pressed',String(selected || d.fields.card===c.id));b.title=c.effect||title(c);
+      b.append(node('small',name(c.kind)),icon(c.good||c.kind),node('strong',title(c)));strip.append(b);
+    }
+    if(!strip.children.length)strip.append(node('small','空'));hand.append(strip);
+    const menu=section('行动','menu'),details=section('行动详情','details');
+    const alerts=node('p','','alert');alerts.role='alert';details.append(alerts);
+    async function submit(cmd){
+      if(r.paused||d.busy)return;
+      d.busy=true;
+      try{await send(cmd);}catch(error){alerts.textContent=error.message;}finally{d.busy=false;}
+    }
+    commands({r,me,d,refresh,submit},menu,details);
+    const stage=node('section','','stage');
+    const surface=board(r,d,(kind,id)=>{
+      if(kind==='shop')d.inspect=r.board.turfs.find(t=>t.businesses.includes(id)).id;
+      if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused&&r.phase==='familyBusiness'){
+        const free=kind==='shop'?me.reserve.includes('thug')&&!r.board.placements.some(p=>p.space===id):
+          me.reserve.some(f=>f!=='thug')&&r.spaces.find(s=>s.space===id)?.available;
+        if(free){d.mode=kind;d.fields={};d.space=id;}
       }
-      button(controls,label(icon),()=>{
-        const command = {type:'useIcon',icon,cards:hand(),good:good?.value};
-        for (const [key,input] of fields) if (input.value) command[key]=JSON.parse(input.value);
-        if (icon==='driveByShooting') command.targets=[command.firstTarget,command.secondTarget].filter(v=>v!=null);
-        send(command);
-      });
-      if (!room.mandatory) button(controls,'放弃 '+label(icon),()=>send({type:'skipIcon',icon}));
+      if(kind==='spot'){const s=r.spaces.find(s=>s.space===id);d.inspect=s.turfs.find(Number.isInteger);}
+      refresh();
+    },id=>{d.inspect=id;refresh();});
+    const zoom=node('div','','zoom');
+    for(const [label,change] of [['+',.25],['−',-.25],['适配',0]]){
+      const b=button(label,()=>{d.zoom=change?Math.min(2,Math.max(1,d.zoom+change)):1;refresh();});b.title=change>0?'放大地图':change<0?'缩小地图':'恢复地图比例';zoom.append(b);
     }
-    return;
+    surface.firstChild.style.width=surface.firstChild.style.height=d.zoom*100+'%';
+    stage.append(surface,zoom);
+    const dock=node('div','','command-dock');dock.append(hand,menu,details);
+    screen.append(head,supply,stage,ledger,dock);
+    if(typeof focusIndex==='number' && focusIndex>=0) screen.querySelectorAll(controlSelector)[focusIndex]?.focus({preventScroll:true});
+    surface.scrollTo(left,top);ledger.scrollTop=railScroll;supply.scrollTop=sideScroll;details.scrollTop=dockScroll;strip.scrollLeft=handScroll;
   }
-  const shops = room.board.turfs.flatMap(t=>t.businesses.map((b,i)=>[b,t.name+(i?' · 新商铺':' · 初始商铺')]));
-  const order = select(controls,'前场领取顺序',[['self','行动家族先'],['controller','控制家族先']]);
-  if (self.reserve.includes('thug')) {
-    const free = shops.filter(([id])=>!room.board.placements.some(p=>p.space===id));
-    if (free.length) {
-      const shop = select(controls,'商铺前场',free);
-      targets.shop=shop;
-      button(controls,'派出打手',()=>send({type:'place',figure:'thug',space:shop.value,controllerFirst:order.value==='controller'}));
-    }
-  }
-  const spaces = room.spaces.filter(s=>s.available);
-  const family = [...new Set(self.reserve.filter(f=>f!=='thug'))];
-  if (spaces.length && family.length) {
-    const figure = select(controls,'家族成员',family.map(f=>[f,label(f)]));
-    const space = select(controls,'站位',spaces.map(s=>[s.space,(s.space+1)+' · '+s.turfs.map(turfName).join(' / ')]));
-    targets.space=space;
-    button(controls,'派出成员',()=>send({type:'place',figure:figure.value,space:Number(space.value)}));
-  }
-  const jobs = [...self.hand,...room.publicJobs].filter(c=>c?.kind==='job');
-  if (jobs.length) {
-    const card = select(controls,'任务',jobs.map(c=>[c.id,cardName(c)]));
-    const target = select(controls,'勒索商铺',shops);
-    const timing = select(controls,'任务结算',[['before','先领报酬'],['after','后领报酬']]);
-    button(controls,'支付所选货物并完成任务',()=>send({type:'completeJob',cards:hand(),card:card.value,
-      space:target.value,controllerFirst:order.value==='controller',rewardFirst:timing.value==='before'}));
-  }
-  for (const card of self.hand.filter(c => c.kind === 'ally')) {
-    const group = element('fieldset','');
-    group.append(element('legend',cardName(card)));
-    controls.append(group);
-    const inputs = [];
-    function field(key,title,entries) {
-      const input = select(group,title,entries.map(([id,name])=>[JSON.stringify(id),name]));
-      inputs.push([key,input]);
-    }
-    const turfs = room.board.turfs.map(t=>[t.id,t.name]);
-    const openShops = shops.filter(([id])=>!room.board.placements.some(p=>p.space===id));
-    const openSpots = spaces.map(s=>[s.space,(s.space+1)+' · '+s.turfs.map(turfName).join(' / ')]);
-    if (card.type === 'unionBoss') field('space','前场',openShops);
-    if (card.type === 'mayor') {
-      field('space','家族成员站位',openSpots);
-      if (card.act >= 2) {
-        field('turf','要控制的相邻地盘',turfs);
-        const markers = room.board.turfs.flatMap(t => t.control.flatMap((owner,index) =>
-          owner === viewer ? [[{turf:t.id,index},t.name+' · 从底部数第 '+(index+1)+' 枚']] : []));
-        if (markers.length >= 9) field('replacement','移用标记',[[null,'放弃放置'],...markers]);
-      }
-    }
-    if (card.type === 'policeChief') {
-      field('turf','警察局长前往',turfs);
-      if (card.act < 3) {
-        const targets = room.board.placements.filter(p=>p.figure!=='policeChief' &&
-          (card.act===1 || (p.family!=null && p.family!==viewer)));
-        field('target','街区内的目标',targets.map(p=>[p.space,nickname(p.family)+' · '+label(p.figure)+' · '+p.turfs.map(turfName).join('/')]));
-        if (card.act===1) field('destination','移往空位',[...openShops,...openSpots]);
-      }
-    }
-    button(group,'使用 '+cardName(card),()=>{
-      const command = {type:'playAlly',card:card.id,controllerFirst:order.value==='controller'};
-      for (const [key,input] of inputs) if (input.value) command[key] = JSON.parse(input.value);
-      send(command);
-    });
-  }
+  refresh();
 }

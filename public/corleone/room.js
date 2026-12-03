@@ -2,6 +2,8 @@ import {$,api,copyRoomInvite,esc,gamePath} from '../island/common.js';
 
 import {renderGame} from './table.js';
 
+import {GAMES} from '../games.js';
+const config = GAMES.find(game=>game.id==='corleone');
 let me, room, stream;
 function report(error) {
   if (error.status === 401) {
@@ -16,10 +18,20 @@ function render(view) {
   $('lobby').hidden = true;
   $('room-name').textContent = view.name;
   $('code').textContent = '房间码 ' + view.id;
-  $('players').innerHTML = view.players.map(p => '<li>'+esc(p.nickname)+(p.online?' · 在线':' · 离线')+'</li>').join('');
+  const waiting = view.status === 'lobby';
+  document.body.dataset.tableState = waiting ? 'waiting' : 'active';
+  const seats = view.players.map((p,i)=>{
+    const roles = [p.id===me.id?'你':'',p.id===view.hostId?'房主':'',p.online?'在线':'离线'];
+    return '<li><b class="seat-number">'+(i+1)+'</b><span><strong>'+esc(p.nickname)+'</strong><small>'+roles.filter(Boolean).join(' / ')+'</small></span></li>';
+  });
+  if (waiting) {
+    for (let i=seats.length;i<config.maxPlayers;i++) seats.push('<li class="vacant"><b class="seat-number">'+(i+1)+'</b>空席</li>');
+  }
+  $('players').innerHTML=seats.join('');
+  $('waiting-note').textContent = waiting ? (view.players.length<config.minPlayers ? '再邀请一位朋友即可开局。' : view.hostId===me.id ? '人数已齐，可以开局。' : '等待房主开局。') : '';
   if (view.status !== 'lobby') {
     $('notice').textContent = view.paused ? '等待其他玩家重新连接' : '';
-    renderGame($('game'), view, me.id, action => command(action).catch(report));
+    renderGame($('game'), view, me.id, action => command(action), {invite:()=>copyRoomInvite(view.id)});
   }
   $('remove').hidden = view.hostId !== me.id;
   $('start').hidden = view.status !== 'lobby' || view.hostId !== me.id;

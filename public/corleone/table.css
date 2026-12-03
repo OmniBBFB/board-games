@@ -1,39 +1,100 @@
-/* Hallmark: v2.0.0 | scope: app | theme: darkroom | signature: interactive New York street atlas */
-/* critique: a shallow skyline gives the active board more space; the ledger follows it on small screens. */
+/* Hallmark: app | Corleone | a four-seat lobby and a printed New York atlas */
+/* critique: keep geography central, with local information and commands on separate edges. */
 :root {
-  color-scheme:dark; --bg:#111918; --panel:#192522; --ink:#f4efde; --muted:#c0c4b3;
-  --brass:#e5bf74; --rule:#54615a; --focus:#fff49b; --error:#ffad97;
-  --sea:#203d40; --water-text:#bccbbd; --land:#b6aa80; --alternate:#99a38a;
-  --park:#687954; --street:#594f3855; --night:#0b1619b8; --clear:transparent;
-  --paper:#f1e5c7; --black:#19211d; --selected:#f3cb79; --used:#e6a38a;
+  color-scheme:light;
+  --desk:#26221d; --wood:#373128; --ivory:#faf5e6; --paper:#f2ead6; --white:#fffcf2;
+  --ink:#352d24; --muted:#695e4e; --gold:#785819; --edge:#cbbd9f; --on-dark:#f6edd5;
+  --focus:#166977; --active:#27604e; --failure:#a0322d; --shadow:#21190624;
+  --sea:#b8caca; --wave:#819c984d; --water-ink:#465f63; --street:#79694e48;
+  --wall:#e4c58a; --brook:#c4b6a5; --east:#c7b8ca; --queens:#b3c4a6; --west:#c1cda6; --mid:#dfc098; --chelsea:#d5aca1;
+  --green:#86946f; --cash:#d0ddc7; --job:#efcec0; --ally:#c8d9dc; --goods:#dfd0ae; --clear:transparent;
   --sans:"Barlow","PingFang SC","Microsoft YaHei",sans-serif;
   --serif:"STIX Two Text","Songti SC","Noto Serif CJK SC",serif;
 }
-*{box-sizing:border-box}html,body{overflow-x:clip}body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 var(--sans)}
-.wrap{width:min(94%,86rem);margin-inline:auto}.bar{border-bottom:1px solid var(--rule)}.bar .wrap,.tools,.room-meta,#players{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}.bar .wrap{min-height:3.4rem;justify-content:space-between}.brand{font-weight:bold}.bar a,.tools a{color:var(--muted)}
-a{color:var(--brass);text-underline-offset:.24em}h1,h2,h3,h4{font-family:var(--serif);min-width:0;overflow-wrap:break-word;text-wrap:balance;line-height:1.2}
-.mast{min-height:clamp(13rem,24vw,21rem);display:flex;align-items:end;padding:clamp(1.4rem,4vw,4rem);background:linear-gradient(90deg,var(--night),var(--clear) 78%),url('/corleone/skyline.webp') center 57%/cover;border-bottom:3px double var(--brass)}
-h1{margin:0;font-size:clamp(3rem,6vw,5.5rem)}h1 span{font-size:.43em;display:block;margin-top:.45em}
-body:has(#game h2) .mast{min-height:5rem;padding:.75rem 1.5rem}body:has(#game h2) h1{font-size:1.65rem}body:has(#game h2) h1 span{display:inline;font-size:.75em;margin-left:.55em}
-#notice,#code,.map-key,.map-detail p{color:var(--muted)}#error{color:var(--error)}p:empty{display:none}
-.forms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem;border-block:1px solid var(--rule);padding:1.5rem 0}
-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.75rem}form h2{grid-column:1/-1;margin:0}form input{display:block;margin-top:.3rem;width:100%}
-button,input,select{font:inherit;max-width:100%;border:1px solid var(--rule);border-radius:2px;background:var(--bg);color:var(--ink);padding:.48rem .72rem}
-button{cursor:pointer;background:var(--brass);color:var(--black);font-weight:600}button:hover:enabled{background:var(--paper)}button:active:enabled{transform:translateY(1px)}:disabled{background:var(--panel);color:var(--muted);border-style:dashed;cursor:default}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-.room-meta{border-bottom:1px solid var(--rule);padding-block:.7rem}.room-meta>*{margin:0}#players{padding:0;list-style:none;margin-left:auto;color:var(--muted)}
-#game{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(18rem,1fr);gap:0 1.4rem;align-items:start}
-#game>h2{grid-column:1/-1;color:var(--brass)}.atlas,.action-panel{min-width:0}.atlas h3{margin:0 0 .65rem}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{margin:0;color:var(--on-dark);background:var(--desk);font:1rem/1.45 var(--sans)}
+.wrap{width:min(94%,80rem);margin:auto}
+.bar{background:var(--wood);color:var(--on-dark);border-bottom:1px solid var(--gold)}
+.bar .wrap,.tools,.room-meta{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+.bar .wrap{min-height:3.2rem;justify-content:space-between}.bar a{color:inherit}.brand{font-family:var(--serif);font-weight:bold}
+h1,h2,h3,h4{font-family:var(--serif);line-height:1.18;min-width:0;text-wrap:balance;overflow-wrap:break-word}
+a{color:var(--gold);text-underline-offset:.2em}
+main.wrap{display:grid;grid-template-columns:minmax(12rem,1fr) minmax(0,2.6fr) minmax(10rem,1fr);grid-template-areas:"notice notice notice" "error error error" "mast table edition";gap:0 1rem;padding:2rem 0;align-items:start}
+.mast,.edition{color:var(--on-dark);background:var(--wood);border:1px solid var(--gold);border-radius:.4rem}
+.mast{grid-area:mast;min-height:20rem;padding:1.5rem;background:linear-gradient(0deg,var(--desk),var(--clear)),url('/corleone/skyline.webp') 57% center/cover;display:flex;align-items:end}
+h1{font-size:3.3rem;margin:0}h1 span{display:block;font-size:1.28rem;margin-top:.35rem}
+.edition{grid-area:edition;padding:1rem}.edition h2,.seating h3{font-size:1.05rem}.edition dl{margin:0}.edition dt{font-size:.85rem;margin-top:.8rem}.edition dd{margin:.2rem 0;font-weight:bold}
+#notice{grid-area:notice}#error{grid-area:error;background:var(--white);color:var(--failure)}#notice{color:var(--ink)}#notice,#error{padding:.6rem .9rem;border:1px solid var(--gold);background:var(--paper)}
+p:empty{display:none}#lobby,#table{color:var(--ink);grid-area:table;min-width:0;background:var(--ivory);border-radius:.45rem;padding:clamp(1rem,2.4vw,2rem);box-shadow:0 4px 16px var(--shadow)}
+form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:.6rem;padding-bottom:1rem;border-bottom:1px solid var(--edge)}
+form h2{grid-column:1/-1;font-size:1.35rem}form input{display:block;width:100%;margin-top:.25rem}
+button,input,select{font:inherit;max-width:100%;color:var(--ink);background:var(--white);border:1px solid var(--edge);border-radius:.28rem;padding:.42rem .62rem}
+button{cursor:pointer;font-weight:600}button:hover:enabled{border-color:var(--gold);background:var(--paper)}button:active:enabled{transform:translateY(1px)}
+form button,#start,.action-panel button{background:var(--gold);color:var(--white)}form button:hover:enabled,#start:hover:enabled,.action-panel button:hover:enabled{background:var(--wood)}
+:disabled,#start:disabled{color:var(--muted);background:var(--paper);border-style:dashed;cursor:default}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.room-meta{justify-content:space-between;border-bottom:1px solid var(--edge)}#room-name{overflow-wrap:anywhere}#code{color:var(--gold)}
+#players{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}
+#players li{display:flex;align-items:center;gap:.6rem;padding:1rem .6rem;border:1px solid var(--edge);border-radius:.35rem;background:var(--white);overflow-wrap:anywhere}
+#players small{display:block;color:var(--muted)}#players .vacant{color:var(--muted);border-style:dashed;background:var(--paper)}
+.seat-number{display:grid;place-items:center;width:1.8rem;height:1.8rem;border:1px solid var(--gold);border-radius:50%;flex:none;color:var(--gold);font-family:var(--serif)}
+.tools{border-top:1px solid var(--edge);padding-top:1rem;margin-top:1.5rem}.tools a{font-size:.9rem}.tools #start{order:1;margin-left:auto}#rooms:empty::before{content:"暂无牌桌";color:var(--muted)}
+body[data-table-state=active]{color:var(--ink);background:var(--paper)}
+[data-table-state=active] .bar{background:var(--ivory);color:var(--ink)}
+[data-table-state=active] main.wrap{display:block;padding:.4rem 0;width:min(98%,112rem)}
+[data-table-state=active] .mast,[data-table-state=active] .edition{display:none}
+[data-table-state=active] #table{box-shadow:none;background:none;padding:0}
+[data-table-state=active] .room-meta{justify-content:start;gap:1rem;min-height:2rem}
+[data-table-state=active] .room-meta>*{font-variant-numeric:tabular-nums;margin:0;font-size:.92rem}
+[data-table-state=active] .seating{float:right}
+[data-table-state=active] .seating h3{display:none}
+[data-table-state=active] #players{display:flex;flex-wrap:wrap;margin:.25rem 0}
+[data-table-state=active] #players li{font-variant-numeric:tabular-nums;padding:.15rem .4rem;gap:.4rem;font-size:.8rem}
+[data-table-state=active] #players small{display:inline;margin-left:.4rem}
+[data-table-state=active] .seat-number{width:1.25rem;height:1.25rem}
+#game:not(:empty){display:grid;grid-template-columns:minmax(8rem,.65fr) minmax(0,3.25fr) minmax(13rem,1fr);grid-template-areas:"phase phase phase" "inspect map actions" "inspect hand actions";gap:.5rem;align-items:start;clear:both}
+#game>h2{grid-area:phase;margin:0;font-size:1.2rem;padding:.35rem .6rem;border-bottom:1px solid var(--edge)}
+.atlas{grid-area:map;min-width:0}.inspection{grid-area:inspect}.action-panel{grid-area:actions}.hand-dock{grid-area:hand;min-width:0}
+.inspection,.action-panel,.hand-dock:not(:empty){background:var(--ivory);border:1px solid var(--edge);padding:.65rem;border-radius:.28rem}
+#game h3{font-size:1.02rem;margin:0 0 .5rem}.atlas h3{display:none}
 .city-map{position:relative;aspect-ratio:800/490;min-width:590px;background:var(--sea);isolation:isolate}
-.map-scroll{overflow:auto;border:1px solid var(--rule)}.city-map svg{width:100%;height:100%;position:absolute;inset:0}.land{fill:var(--land);stroke:var(--paper);stroke-width:2}.land-1,.land-4,.land-5{fill:var(--alternate)}.street{fill:none;stroke:var(--street);stroke-width:1.4}.park{fill:var(--park)}.water-label{font:italic 17px var(--serif);fill:var(--water-text)}
-.city-map button{position:absolute;transform:translate(-50%,-50%);line-height:1.15}.city-map button:active{transform:translate(-50%,-50%)}.district{background:var(--paper);border:1px solid var(--black);padding:.25rem .45rem;border-radius:1px;min-width:4rem}
-.district small,.district span{display:block;font-size:.72rem}.district small{font-family:var(--serif)}.district span{max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.circle{border-radius:50%;background:var(--panel);color:var(--ink);border:2px solid var(--paper);width:1.85rem;height:1.85rem;padding:0;font-size:.78rem}.circle:hover:enabled{color:var(--black)}.circle.closed{background:var(--rule);border-style:dashed}.circle.occupied{background:var(--used);color:var(--black)}
-.city-map [aria-pressed=true]{outline:3px solid var(--black);box-shadow:0 0 0 5px var(--selected);z-index:1}.city-map button:focus-visible{outline:3px solid var(--focus);z-index:2}
-.map-key{font-size:.9rem;margin:.4rem 0}.map-detail,.action-panel{color:var(--ink);background:var(--panel);border-top:2px solid var(--brass);padding:1rem}.map-detail h4,.action-panel>p:first-child{margin:0}.map-detail p{margin:.35rem 0}.shop-row{border-top:1px solid var(--rule);padding-top:.45rem}.shop-row span{margin-left:.7rem}.shop-row small{display:block;color:var(--ink)}
-fieldset{margin:.6rem 0;padding:.7rem;border:1px solid var(--rule);min-width:0}.action-panel>fieldset{border:0;padding:0}.action-panel label:not(.hand-card){display:block;margin:.6rem 0}.action-panel select{display:block;width:100%}.action-panel button{margin:.2rem .3rem .2rem 0}
-.hand-card{display:inline-grid;position:relative;vertical-align:top;align-content:start;gap:.3rem;width:calc(50% - .5rem);min-height:5rem;padding:.55rem;margin:.2rem;background:var(--paper);color:var(--black);cursor:pointer;border-top:3px solid var(--land)}
-.hand-card input{position:absolute;right:.3rem;top:.35rem;accent-color:var(--park)}.hand-card strong{overflow-wrap:anywhere;font-size:.9rem}.hand-card:has(input:checked){outline:3px solid var(--selected);background:var(--selected)}.hand-card[data-kind=job]{border-color:var(--used)}.tools{margin:1.4rem 0 2rem;padding-top:1rem;border-top:1px solid var(--rule)}.tools button:not(#start){background:var(--panel);color:var(--ink)}
-#rooms{padding-left:1.3rem}#rooms:empty::before{content:"暂无牌桌";color:var(--muted)}
-@media(max-width:58rem){#game{grid-template-columns:minmax(0,1fr);gap:1rem}#game>h2{margin-bottom:0}.action-panel{margin-bottom:.5rem}}
-@media(max-width:40rem){.forms{grid-template-columns:minmax(0,1fr)}#players{width:100%;margin:0}.map-scroll{overscroll-behavior-x:contain}.mast{min-height:12rem}}
+.map-scroll{overflow:auto;border:4px double var(--gold);border-radius:.2rem}
+.city-map svg,.atlas-markings{width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.ripple{stroke:var(--wave);fill:none}.land{stroke:var(--ivory);stroke-width:4}
+.land-0{fill:var(--wall)}.land-1{fill:var(--brook)}.land-2{fill:var(--east)}.land-3{fill:var(--queens)}.land-4{fill:var(--west)}.land-5{fill:var(--mid)}.land-6{fill:var(--chelsea)}
+.street{stroke:var(--street);fill:none}.park{fill:var(--green)}.water-label{font:italic 15px var(--serif);fill:var(--water-ink)}
+.city-map button{position:absolute;transform:translate(-50%,-50%);line-height:1.1;box-shadow:0 2px 2px var(--shadow)}
+.city-map button:active:enabled{transform:translate(-50%,-50%)}
+.district{background:var(--white);border-color:var(--gold);padding:.2rem .5rem;font-size:.92rem}
+.district small,.district span{display:block;font-size:.7rem}.district small{font-family:var(--serif)}.district span{max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.circle{border-radius:50%;background:var(--wood);color:var(--white);border:2px solid var(--white);width:1.75rem;height:1.75rem;padding:0;font-size:.76rem}
+.circle.closed{background:var(--paper);color:var(--muted);border:1px dashed var(--muted)}.circle.occupied{background:var(--active)}.circle:hover:enabled{color:var(--ink)}
+.city-map [aria-pressed=true]{outline:3px solid var(--gold);z-index:1}.city-map button:focus-visible{outline-color:var(--focus);z-index:2}
+.map-key,.map-detail p,.action-panel p{font-size:.88rem;margin:.45rem 0}.map-key{color:var(--muted)}
+.map-detail h4{margin:.7rem 0;font-size:1rem}.shop-row{border-top:1px solid var(--edge);padding-top:.65rem}.shop-row span,.shop-row small{display:block}.map-detail button{font-size:.82rem}
+fieldset{margin:0;padding:0;border:0;min-width:0}.action-panel label:not(.hand-card){display:block;margin:.6rem 0;font-size:.85rem}.action-panel select{display:block;width:100%}.action-panel button{margin:.15rem .2rem .15rem 0;font-size:.9rem}
+.card-tray legend{font-family:var(--serif);font-weight:bold;margin-bottom:.4rem}.hand-card{display:inline-grid;position:relative;vertical-align:top;align-content:space-between;gap:.45rem;min-height:4.8rem;width:7.5rem;padding:.4rem;margin:.15rem;border:1px solid var(--edge);border-bottom:3px solid var(--gold);border-radius:.35rem;background:var(--goods)}
+label.hand-card{cursor:pointer}.hand-card input{position:absolute;right:.3rem;top:.35rem;accent-color:var(--active)}.hand-card strong{overflow-wrap:anywhere;font-size:.85rem}.hand-card[data-kind=money]{background:var(--cash)}.hand-card[data-kind=job]{background:var(--job)}.hand-card[data-kind=ally]{background:var(--ally)}.hand-card:has(input:checked){outline:3px solid var(--active)}
+@media(min-width:70rem){.action-panel,.inspection{max-height:76vh;overflow-y:auto}}
+@media(max-width:69rem){main.wrap{grid-template-columns:minmax(10rem,.8fr) minmax(0,2fr);grid-template-areas:"notice notice" "error error" "mast table" "edition table";row-gap:.5rem}
+#game:not(:empty){grid-template-columns:minmax(0,2.5fr) minmax(12rem,1fr);grid-template-areas:"phase phase" "map actions" "hand actions" "inspect actions"}}
+@media(max-width:49rem){main.wrap{display:flex;flex-direction:column;gap:.7rem;padding-top:.7rem}main.wrap>*{width:100%}.mast{min-height:6rem;background-position:center 60%}.mast h1{font-size:1.8rem}.mast h1 span{display:inline;margin-left:.6rem}.edition{order:5}.edition dl{display:flex;align-items:baseline;gap:.4rem;flex-wrap:wrap}.edition dt{margin:0}.edition h2{margin:0}
+[data-table-state=active] .seating{float:none}#game:not(:empty){grid-template-columns:minmax(0,1fr);grid-template-areas:"phase" "map" "inspect" "hand" "actions"}.map-scroll{overscroll-behavior-x:contain}.hand-card{width:6.4rem}.tools{gap:.5rem}}
 [hidden]{display:none!important}
+
+body:not([data-table-state=active]) .bar a:focus-visible{outline-color:var(--on-dark)}
+.board-legend{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .75rem;margin-top:.5rem;padding-top:.5rem;border-top:1px solid var(--edge);font-size:.8rem;color:var(--muted)}
+.board-legend span::before{content:"";display:inline-block;width:.75rem;height:.75rem;border-radius:50%;background:var(--wood);margin-right:.3rem;vertical-align:middle}
+.board-legend .used::before{background:var(--active)}.board-legend .locked::before{background:var(--paper);border:1px dashed var(--muted)}
+.emblem{display:inline-grid;place-items:center;width:1.2rem;height:1.2rem;color:var(--wood)}
+.emblem svg{position:static;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.emblem-cash,.emblem-bloodMoney{color:var(--active)}.emblem-booze,.emblem-first{color:var(--gold)}.emblem-job{color:var(--failure)}
+.city-map .shops-on-map{display:flex;justify-content:center;gap:3px;max-width:none;overflow:visible;margin-top:2px}
+.city-map .shop-token{display:inline-flex;max-width:none;padding:1px 2px;border:1px solid var(--edge);border-radius:3px;background:var(--paper)}
+.city-map .emblem{display:inline-grid;width:.94rem;height:.94rem}
+.table-stocks{margin-top:.9rem;border-top:1px solid var(--edge);padding-top:.65rem}.table-stocks>div{display:flex;gap:.3rem;align-items:center;font-size:.8rem;padding:.16rem 0}.table-stocks b{margin-left:auto;font-variant-numeric:tabular-nums}
+.public-contracts{margin-top:.5rem;border-top:1px solid var(--edge);padding-top:.5rem;display:flex;align-items:start;flex-wrap:wrap;gap:.5rem}.public-contracts h3{width:100%}.public-contracts>div{border-left:3px solid var(--gold);padding:0 .5rem}.public-contracts small,.public-contracts button{display:block;font-size:.78rem}.public-contracts button{margin-top:.2rem}
+.income-preview{display:block;padding:.45rem;margin:.25rem 0;border:1px solid var(--edge);background:var(--cash);color:var(--ink);font-size:.85rem}
+.city-map .planned{outline:3px solid var(--active);outline-offset:1px;z-index:1}
+.public-contracts>div{max-width:16rem}
