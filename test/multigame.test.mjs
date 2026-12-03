@@ -7,13 +7,13 @@ import {tmpdir} from 'node:os';
 import {createApp} from '../server/app.mjs';
 import {newSetup} from '../server/survive.mjs';
 
-test('one identity owns typed rooms; old Acquire events and both games survive restart',async()=>{
+test('one identity owns typed rooms and old Acquire events survive restart',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'board-games-')),filename=join(dir,'games.sqlite');let app=createApp({filename,requirePresence:false}),base;
  const listen=async()=>{await new Promise(r=>app.server.listen(0,'127.0.0.1',r));base='http://127.0.0.1:'+app.server.address().port;};
  const request=async(path,body,cookie)=>{const res=await fetch(base+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},body:body?JSON.stringify(body):undefined});return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};};
  try{
   await listen();const host=await request('/api/register',{username:'shared_host',nickname:'房主',password:'test-password'}),guest=await request('/api/register',{username:'shared_guest',nickname:'朋友',password:'test-password'});const cookie=host.cookie;
-  assert.deepEqual((await request('/api/games',null,cookie)).data.games.map(g=>g.id),['acquire','survive']);
+  assert.deepEqual((await request('/api/games',null,cookie)).data.games.map(g=>g.id),['acquire','survive','harbor']);
   const a=await request('/api/rooms',{name:'旧朋友桌'},cookie),b=await request('/api/rooms',{name:'新海岛',gameType:'survive'},cookie);assert.equal(a.data.room.gameType,'acquire');assert.equal(b.data.room.gameType,'survive');const id=b.data.room.id;
   assert.deepEqual((await request('/api/rooms',null,cookie)).data.rooms.map(r=>r.gameType).sort(),['acquire','survive']);assert.equal((await request('/api/rooms?game=acquire',null,cookie)).data.rooms.length,1);assert.equal((await request('/api/rooms?game=survive',null,cookie)).data.rooms.length,1);
   assert.equal((await request('/api/rooms',{name:'无效',gameType:'other'},cookie)).status,400);assert.equal((await request('/api/rooms?game=other',null,cookie)).status,400);
@@ -22,7 +22,9 @@ test('one identity owns typed rooms; old Acquire events and both games survive r
   assert.equal((await request('/api/rooms/'+id+'/commands',cmd,cookie)).data.duplicate,true);assert.equal((await request('/api/rooms/'+id+'/preview',null,cookie)).status,403);assert.equal((await request('/api/rooms/'+id+'/events',null,cookie)).status,404);
   const state=app.store.load(id),before=started.data.room;await app.close();app=createApp({filename,requirePresence:false});await listen();assert.deepEqual(app.store.load(id),state);const restored=(await request('/api/rooms/'+id,null,cookie)).data.room;assert.deepEqual(restored,before);assert.equal((await request('/api/me',null,cookie)).data.user.id,host.data.user.id);
   const legacy='ABC234';app.store.append(legacy,0,randomUUID(),host.data.user.id,'legacy-create',[{type:'RoomCreated',payload:{name:'历史 Acquire',host:host.data.user}}],{create:true});assert.equal((await request('/api/rooms/'+legacy,null,cookie)).data.room.gameType,'acquire');
-  assert.equal((await fetch(base+'/')).status,200);assert.equal((await fetch(base+'/acquire')).status,200);assert.equal((await fetch(base+'/survive')).status,200);assert.match((await fetch(base+'/island/geometry.js')).headers.get('content-type'),/javascript/);
+  for(const path of ['/','/acquire','/survive','/harbor'])assert.equal((await fetch(base+path)).status,200);
+  assert.match((await fetch(base+'/island/geometry.js')).headers.get('content-type'),/javascript/);
+  assert.equal((await fetch(base+'/harbor/board.webp')).headers.get('content-type'),'image/webp');
  }finally{await app.close();await rm(dir,{recursive:true,force:true});}
 });
 

@@ -1,0 +1,27 @@
+:root {
+  --paper: #f5f0e5;
+  --sheet: #fffbf1;
+  --deck: #ece5d5;
+  --ink: #201f18;
+  --muted: #554e40;
+  --rule: #c8bda5;
+  --harbor: #193b33;
+  --harbor-light: #275347;
+  --harbor-sheet: #e3ecdf;
+  --harbor-ink: #fdf7e8;
+  --brass: #edc78c;
+  --focus: #1765a3;
+  --danger: #922d27;
+  --white: #fff;
+  --transparent: transparent;
+  --route-shadow: #151e18;
+  --route-open: #e7d9ae;
+  --crew-0: #ae3022;
+  --crew-1: #165fa5;
+  --crew-2: #9a610e;
+  --crew-3: #64348e;
+  --font-body: 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-display: 'Noto Serif CJK SC', 'Songti SC', 'SimSun', serif;
+  --measure: 86rem;
+  --gap: 1.15rem;
+}

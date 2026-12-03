@@ -1,0 +1,156 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: Wayfind, harbor palette · signature: hand-painted port threaded with route lines and square dock plates · v2.0.0 */
+/* Hallmark · pre-emit critique: the painted map is dense; read actions on solid plates and offer the same targets in a labelled select. */
+@import url('./tokens.css');
+
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.5 var(--font-body); }
+[hidden] { display: none !important; }
+h1, h2, p, figure { margin: 0; }
+h1, h2 { min-width: 0; overflow-wrap: break-word; text-wrap: balance; line-height: 1.25; }
+h1 { font: 800 2rem/1.25 var(--font-display); }
+h2 { font-size: 1.15rem; }
+a { color: var(--harbor); text-underline-offset: 0.2em; }
+a:hover { color: var(--focus); }
+button, select, input { color: var(--ink); font: inherit; }
+button, input, select { min-height: 44px; border: 1px solid var(--muted); border-radius: 2px; }
+button { padding: 0.45rem 0.85rem; background: var(--sheet); font-weight: 700; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--deck); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button.outline { background: var(--transparent); }
+button:disabled { background: var(--deck); color: var(--muted); cursor: default; }
+button.primary { background: var(--harbor); border-color: var(--harbor); color: var(--harbor-ink); }
+button.primary:hover:not(:disabled) { background: var(--harbor-light); }
+button.primary:disabled { background: var(--deck); border-color: var(--rule); color: var(--muted); }
+button.danger { color: var(--danger); }
+input, select { min-width: 0; width: 100%; padding: 0.42rem 0.65rem; background: var(--sheet); }
+label { display: block; margin-bottom: 0.35rem; font-size: 0.88rem; font-weight: 700; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.container { width: min(calc(100% - 2rem), var(--measure)); margin-inline: auto; }
+.skip-link { position: absolute; z-index: 2; transform: translateY(-120%); padding: 0.5rem; background: var(--sheet); }
+.skip-link:focus { transform: none; }
+.site-header, .site-header nav, .header-actions { display: flex; align-items: center; gap: 0.85rem; }
+.site-header { justify-content: space-between; min-height: 65px; border-bottom: 1px solid var(--rule); }
+.site-header a { padding-block: 0.6rem; }
+.game-name { padding-left: 0.85rem; border-left: 1px solid var(--rule); color: var(--ink); font-weight: 800; text-decoration: none; }
+#account-label { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+
+main.container { padding-block: 1.35rem 2.5rem; }
+.entry-heading { margin-bottom: 1.15rem; }
+.entry-heading p, .table-heading p { color: var(--muted); margin-top: 0.3rem; }
+.entry-layout, .play-layout { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(18rem, 1fr); gap: var(--gap); align-items: start; }
+.entry-layout { grid-template-columns: minmax(0, 1.9fr) minmax(17rem, 1fr); }
+.entry-map { display: block; width: 100%; height: auto; border: 1px solid var(--harbor); }
+.paper { padding: 1rem; background: var(--sheet); border: 1px solid var(--rule); }
+.room-forms { display: grid; gap: 1.25rem; }
+.room-forms form + form { padding-top: 1rem; border-top: 1px solid var(--rule); }
+.room-forms #create-form label { margin-top: 1rem; }
+.room-forms #create-form button { width: 100%; margin-top: 0.65rem; }
+.input-row, .section-heading, .lobby-heading, .table-heading, .room-actions, .dialog-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.7rem;
+}
+.input-row input { flex: 1; }
+.lobby-heading, .table-heading { align-items: flex-start; }
+.small { font-size: 0.88rem; }
+.muted { color: var(--muted); }
+.feedback { color: var(--danger); padding: 0.55rem 0; }
+.feedback:empty { display: none; }
+.room-list { margin-top: 1.25rem; }
+.room-list ul, .seat-list, .contract-list { list-style: none; margin: 0.4rem 0 0; padding: 0; }
+.room-list li { border-top: 1px solid var(--rule); }
+.room-list a { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.7rem; }
+#lobby-code, #room-code { font-variant-numeric: tabular-nums; text-transform: uppercase; }
+
+.table-heading { margin-bottom: 0.9rem; }
+#connection-status { font-size: 0.88rem; white-space: nowrap; }
+#connection-status[data-paused='true'] { color: var(--danger); font-weight: 800; white-space: normal; }
+.phases { display: flex; margin: 0 0 var(--gap); list-style: none; padding: 0; gap: 0; border: 1px solid var(--rule); }
+.phases li { flex: 1; background: var(--deck); padding: 0.45rem 0.7rem; text-align: center; font-weight: 700; color: var(--muted); }
+.phases li + li { border-left: 1px solid var(--rule); }
+.phases [aria-current] { background: var(--harbor); color: var(--harbor-ink); }
+
+.board { background: var(--harbor); border: 1px solid var(--harbor); }
+.board-frame { position: relative; aspect-ratio: 3 / 2; }
+.board-frame img, .route-lines, .dock-markers { position: absolute; inset: 0; width: 100%; height: 100%; }
+.board-frame img { object-fit: cover; }
+.route-lines, .dock-markers { pointer-events: none; }
+.route-shadow, .route-line { stroke: var(--route-shadow); stroke-width: 5; vector-effect: non-scaling-stroke; }
+.route-line { stroke: var(--route-open); stroke-width: 2; stroke-dasharray: 5 4; }
+.route-line[data-owner] { stroke: var(--crew); stroke-width: 4; stroke-dasharray: none; }
+[data-owner='0'] { --crew: var(--crew-0); }
+[data-owner='1'] { --crew: var(--crew-1); }
+[data-owner='2'] { --crew: var(--crew-2); }
+[data-owner='3'] { --crew: var(--crew-3); }
+.dock { position: absolute; display: grid; place-content: center; min-height: 46px; padding: 0.2rem 0.48rem; min-width: 65px; text-align: center; line-height: 1.15; transform: translate(-50%, -50%); border: 2px solid var(--harbor); background: var(--sheet); color: var(--ink); white-space: nowrap; border-radius: 2px; font-size: 0.85rem; }
+.dock[aria-pressed] { pointer-events: auto; outline: 2px solid var(--brass); }
+.dock[aria-pressed='true'] { background: var(--harbor); color: var(--harbor-ink); outline-width: 3px; }
+.dock[aria-pressed]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.dock-cargo { font-size: 0.72rem; margin-top: 0.16rem; }
+.dock strong { display: block; }
+.dock:disabled { background: var(--sheet); color: var(--muted); cursor: default; }
+button.dock:active:not(:disabled) { transform: translate(-50%, -50%); }
+.dock-crews { display: flex; justify-content: center; gap: 0.2rem; margin-top: 0.22rem; }
+.crew-chip { display: inline-grid; place-items: center; min-width: 1.22em; height: 1.25em; padding-inline: 0.15em; border-radius: 2px; font-size: 0.83rem; color: var(--white); background: var(--crew, var(--muted)); font-weight: 800; line-height: 1; }
+.board figcaption { padding: 0.45rem 0.7rem; color: var(--harbor-ink); font-size: 0.82rem; }
+.route-summary { margin-top: 0.25rem; }
+.route-summary summary { width: fit-content; cursor: pointer; }
+.route-summary summary:focus-visible { outline-color: var(--brass); }
+.route-summary ul { margin: 0.35rem 0; padding-left: 1rem; }
+.crew-ledger { margin-top: var(--gap); }
+.seat-list li, .contract-list li { border-top: 1px solid var(--rule); padding: 0.55rem 0; }
+.seat-list li { display: flex; align-items: center; gap: 0.55rem; }
+.seat-list li[data-active] { background: var(--harbor-sheet); }
+.seat-list strong { min-width: 0; overflow-wrap: anywhere; }
+.seat-list .seat-points { margin-left: auto; text-align: right; }
+.seat-list .seat-status { color: var(--muted); font-size: 0.82rem; }
+.action-column { display: grid; gap: var(--gap); }
+.action-paper { border-top: 3px solid var(--harbor); }
+#turn-instruction { margin-top: 0.35rem; }
+#action-controls:not(:empty) { margin-top: 0.65rem; }
+#action-controls > .primary { width: 100%; }
+.inventory { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; border-top: 1px solid var(--rule); margin: 0.8rem 0 0; padding-top: 0.55rem; text-align: center; }
+.inventory div + div { border-left: 1px solid var(--rule); }
+.inventory dt { font-size: 0.75rem; color: var(--muted); }
+.inventory dd { margin: 0; font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.auction { margin-top: 0.6rem; font-size: 0.86rem; color: var(--muted); overflow-wrap: anywhere; }
+.contract-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.3rem 0.65rem; }
+.contract-list li[data-filled] { color: var(--muted); }
+.contract-cost { display: block; color: var(--muted); font-size: 0.82rem; }
+.contract-reward { color: var(--harbor); font-weight: 800; font-variant-numeric: tabular-nums; }
+.contract-owner { font-size: 0.82rem; overflow-wrap: anywhere; }
+.contract-list button { min-width: 4rem; }
+.results-panel { margin-top: var(--gap); }
+.results-panel table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.results-panel th, .results-panel td { padding: 0.45rem 0.25rem; border-bottom: 1px solid var(--rule); }
+.results-panel :is(th, td):nth-child(2) { text-align: left; overflow-wrap: anywhere; }
+.results-panel td:last-child { font-weight: 800; }
+
+.room-actions { margin-top: 1rem; }
+dialog { width: min(32rem, calc(100% - 2rem)); padding: 1rem; background: var(--sheet); color: var(--ink); border: 2px solid var(--harbor); }
+dialog::backdrop { background: var(--route-shadow); opacity: 0.7; }
+dialog p, dialog .dialog-actions { margin-top: 0.65rem; }
+.rules { margin: 0.75rem 0 0; padding-left: 1.25rem; }
+.rules li + li { margin-top: 0.6rem; }
+.dialog-actions { justify-content: flex-end; }
+
+@media (max-width: 51rem) {
+  .entry-layout, .play-layout { grid-template-columns: minmax(0, 1fr); }
+  .play-layout { grid-template-areas: 'map' 'action' 'crew'; }
+  .map-column { display: contents; }
+  .board { grid-area: map; }
+  .action-column { grid-area: action; }
+  .crew-ledger { grid-area: crew; margin-top: 0; }
+}
+@media (max-width: 30rem) {
+  .container { width: calc(100% - 1rem); }
+  .site-header { min-height: 54px; }
+  #account-label { display: none; }
+  main.container { padding-top: 0.85rem; }
+  h1 { font-size: 1.55rem; }
+  .dock { min-width: 43px; min-height: 38px; padding: 0.1rem 0.2rem; font-size: 0.7rem; }
+  .dock-cargo { font-size: 0.64rem; }
+  .dock-crews { margin-top: 0.12rem; }
+  .dock .crew-chip { font-size: 0.66rem; }
+  .results-panel table { font-size: 0.8rem; }
+}

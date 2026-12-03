@@ -5,6 +5,7 @@ html, body { overflow-x: clip; }
 .gate-form { width: 100%; max-width: 26rem; }
 .gate-form h1 { font-size: 28px; line-height: 1.4; text-wrap: balance; }
 .gate-form > p { margin-top: var(--space-md); }
+.gate-form > form { margin-top: var(--space-md); }
 .gate-form label { margin-top: var(--space-xl); }
 .gate-form button:active { transform: translateY(1px); }
 .gate-form input:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -3px; }

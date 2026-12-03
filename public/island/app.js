@@ -1,4 +1,4 @@
-import {$,esc,api,gamePath,icon,glyph} from './common.js';
+import {$,esc,api,gamePath,icon,glyph,copyRoomInvite} from './common.js';
 import {layoutFor,terrainName} from './geometry.js';
 import {miniature} from './preview.js';
 
@@ -100,7 +100,7 @@ $('create-form').onsubmit=event=>{event.preventDefault();guarded(async()=>{const
 $('join-form').onsubmit=event=>{event.preventDefault();guarded(()=>enter($('room-code').value.trim().toUpperCase()));};
 $('room-list').onclick=event=>{const button=event.target.closest('[data-open-room]');if(button)guarded(()=>enter(button.dataset.openRoom));};
 $('home-button').onclick=()=>guarded(rooms);$('refresh-rooms').onclick=()=>guarded(rooms);$('start-button').onclick=()=>command({type:'start',firstPlayerId:$('first-player').value});$('player-color').onchange=event=>command({type:'setColor',color:event.target.value});
-$('copy-room').onclick=()=>guarded(async()=>{await navigator.clipboard.writeText(location.href);$('lobby-status').textContent='邀请链接已复制。';});
+$('copy-room').onclick=()=>guarded(async()=>{if(await copyRoomInvite(room.id))$('lobby-status').textContent='邀请链接已复制。';});
 function deleteRoom(){openDialog('删除这座海岛？','<p>「'+esc(room.name)+'」将从所有成员的牌桌中移除，当前对局不能继续。</p><div class="dialog-actions"><button id="cancel-delete">取消</button><button id="confirm-delete" class="primary">删除海岛</button></div>');$('cancel-delete').onclick=()=>$('detail-dialog').close();$('confirm-delete').onclick=()=>{$('detail-dialog').close();command({type:'deleteRoom'});};}
 $('delete-lobby').onclick=deleteRoom;$('delete-room').onclick=deleteRoom;
 $('rules-button').onclick=()=>openDialog('逃离绝命岛 / 玩法速查','<ol><li>轮流布置冒险者，记住分值，再放置木筏。双人每人两色，五人最后十个棋子可叠放。</li><li>行动阶段共有 3 步，可分配给自己的冒险者、空木筏或自己控制的木筏。每个棋子普通游泳每回合一次；技能移动不受此限。</li><li>游到有空位的木筏所在格立即登船，不另耗步。相邻木筏间可以一步换船。船上自己人数不低于任一对手时，可控制该船。</li><li>涨水时先移除沙滩，再森林，最后山地。技能面朝下保存，之后在行动阶段使用；驱赶可以响应鲨鱼或怪兽。若回合开始时已无待救冒险者，本回合移除两块地形。</li><li>投骰并移动对应生物。海蛇走 1 格，消灭冒险者与船；鲨鱼走 1 至 2 格，只消灭游泳者；怪兽走 1 至 2 格，可上陆地，毁船并推开棋子。</li><li>抵达救援岛才计分。第三座火山喷发或已无待救冒险者时结束，总宝藏最高者获胜，同分共享胜利。</li></ol><p>颜色旁的号码仅用于辨认棋子，不代表宝藏分值。进行中不能查看分值或预览得分。</p><a href="https://cdn.svc.asmodee.net/production-asmodeeca/uploads/2024/07/ZYGSTI01EN_RULES_20240227-low.pdf" target="_blank" rel="noopener noreferrer">阅读 2024 官方规则书</a>');

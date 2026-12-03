@@ -6,16 +6,20 @@ import {randomInt,randomUUID} from 'node:crypto';
 import {openStore,digest} from './store.mjs';
 import {GameError} from './game.mjs';
 import {GAMES,gameType,decide,project,preview} from './games.mjs';
+import {gamePath} from '../public/games.js';
 const base=fileURLToPath(new URL('../',import.meta.url));
-const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const MIME={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const routes = new Map([['/', '/portal.html'], ['/entry', '/entry.html'], ['/invite', '/invite.html'],
+  ...GAMES.map(game => [game.path, game.id === 'acquire' ? '/index.html' : game.path + '.html']),
+]);
 const cookieToken=req=>{const value=req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith('acquire_session='));return value?.slice('acquire_session='.length);};
 const clean=u=>({id:u.id,username:u.username,nickname:u.nickname});
-export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUrl=process.env.PUBLIC_URL||'',secureCookies=publicUrl.startsWith('https:'),requirePresence=true,entryCode=process.env.SITE_ACCESS_CODE||''}={}){
+export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUrl=process.env.PUBLIC_URL||'',secureCookies=publicUrl.startsWith('https:'),requirePresence=true,entryCode=process.env.SITE_ACCESS_CODE||'',inviteOnly=process.env.INVITE_LOGIN_ONLY==='1'}={}){
   const store=openStore(filename),streams=new Map(),limits=new Map();
   const entryHash=digest(entryCode);
   const entryAllowed=req=>!entryCode||store.validEntry(req.headers.cookie?.split(';').map(v=>v.trim()).find(v=>v.startsWith('acquire_entry='))?.slice('acquire_entry='.length),entryHash);
-  function nextPath(value){try{const target=new URL(typeof value==='string'?value:'/', 'http://localhost');return target.origin==='http://localhost'&&target.pathname!=='/entry'?target.pathname+target.search:'/';}catch{return '/';}}
-  const entryAssets=path=>['/entry.js','/entry.css','/styles.css','/live.css','/favicon.ico'].includes(path)||path.startsWith('/themes/');
+  function nextPath(value){try{const target=new URL(typeof value==='string'?value:'/', 'http://localhost');return target.origin==='http://localhost'&&!['/entry','/invite'].includes(target.pathname)?target.pathname+target.search:'/';}catch{return '/';}}
+  const entryAssets=path=>['/entry.js','/entry.css','/invite.js','/styles.css','/live.css','/favicon.ico'].includes(path)||path.startsWith('/themes/');
   const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(value));};
   function allStreams(){return [...streams.values()].flatMap(set=>[...set]);}
   const online=(id,userId)=>[...(streams.get(id)||[])].some(c=>c.userId===userId);
@@ -45,28 +49,51 @@ export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUr
     let data='',length=0;for await(const chunk of req){length+=chunk.length;if(length>8192)throw new GameError('请求内容过长。',413);data+=chunk;}
     try{const value=form?Object.fromEntries(new URLSearchParams(data)):JSON.parse(data);if(!value||typeof value!=='object'||Array.isArray(value))throw Error();return value;}catch{throw new GameError('请求内容无效。');}
   }
-  function setSession(res,userId){const token=store.session(userId);res.setHeader('Set-Cookie','acquire_session='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000'+(secureCookies?'; Secure':''));}
+  const authCookie=(name,token)=>name+'='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000'+(secureCookies?'; Secure':'');
+  function redirect(res,path,status=302){res.writeHead(status,{Location:path,'Cache-Control':'no-store'});res.end();}
+  function requireInvite(res){json(res,401,{error:'请打开朋友发来的邀请链接。',code:'INVITE_REQUIRED'});}
   const server=createServer(async(req,res)=>{
     try{
       const url=new URL(req.url,'http://localhost'),parts=url.pathname.split('/').filter(Boolean);
       if(url.pathname==='/healthz'){store.db.prepare('SELECT 1').get();json(res,200,{ok:true});return;}
+      if(req.method==='POST'&&['/api/invite/inspect','/api/invite/redeem'].includes(url.pathname)){
+        throttle(req);
+        const values=await body(req),viewer=store.userForToken(cookieToken(req));
+        if(url.pathname.endsWith('/inspect')){json(res,200,store.inspectLink(values.token,viewer,values.browserKey));return;}
+        const result=store.redeemLink(values,viewer,entryCode&&!inviteOnly?entryHash:null);
+        const cookies=[authCookie('acquire_session',result.sessionToken)];
+        if(result.entryToken)cookies.push(authCookie('acquire_entry',result.entryToken));
+        res.setHeader('Set-Cookie',cookies);
+        if(result.joined)broadcast(result.roomId);
+        json(res,200,{next:result.roomId?gamePath(result.roomType)+'?room='+result.roomId:nextPath(values.next)});
+        return;
+      }
       const entryPost=req.method==='POST'&&['/entry','/api/entry'].includes(url.pathname);
+      if(inviteOnly&&(url.pathname==='/entry'||url.pathname==='/api/entry')){
+        if(url.pathname==='/api/entry')requireInvite(res);
+        else redirect(res,'/invite?next='+encodeURIComponent(nextPath(url.searchParams.get('next'))));
+        return;
+      }
       if(entryPost){
         throttle(req);const values=await body(req,url.pathname==='/entry');
         if(entryCode&&(typeof values.code!=='string'||digest(values.code.trim())!==entryHash)){
           if(url.pathname==='/api/entry'){json(res,401,{error:'口令不正确，请重试。'});return;}
           res.writeHead(303,{Location:'/entry?error=invalid&next='+encodeURIComponent(nextPath(url.searchParams.get('next'))),'Cache-Control':'no-store'});res.end();return;
         }
-        if(entryCode){const token=store.entrySession(entryHash);res.setHeader('Set-Cookie','acquire_entry='+token+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000'+(secureCookies?'; Secure':''));}
+        if(entryCode)res.setHeader('Set-Cookie',authCookie('acquire_entry',store.entrySession(entryHash)));
         const next=nextPath(values.next||url.searchParams.get('next'));
         if(url.pathname==='/api/entry')json(res,200,{next});else{res.writeHead(303,{Location:next,'Cache-Control':'no-store'});res.end();}return;
       }
       if(url.pathname==='/entry'&&entryAllowed(req)){
         res.writeHead(302,{Location:nextPath(url.searchParams.get('next')),'Cache-Control':'no-store'});res.end();return;
       }
-      if(!entryAllowed(req)&&url.pathname!=='/entry'&&!entryAssets(url.pathname)){
-        if(parts[0]==='api')json(res,401,{error:'请输入访问口令。',code:'ENTRY_REQUIRED'});
-        else{res.writeHead(302,{Location:'/entry?next='+encodeURIComponent(url.pathname+url.search),'Cache-Control':'no-store'});res.end();}return;
+      const admitted=inviteOnly?Boolean(store.userForToken(cookieToken(req))):entryAllowed(req);
+      if(!admitted&&!['/entry','/invite'].includes(url.pathname)&&!entryAssets(url.pathname)){
+        if(parts[0]==='api'){
+          if(inviteOnly)requireInvite(res);
+          else json(res,401,{error:'请输入访问口令。',code:'ENTRY_REQUIRED'});
+        }else redirect(res,(inviteOnly?'/invite':'/entry')+'?next='+encodeURIComponent(url.pathname+url.search));
+        return;
       }
       if(parts[0]!=='api'){
         if(!['GET','HEAD'].includes(req.method))throw new GameError('不支持的请求方式。',405);
@@ -74,14 +101,14 @@ export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUr
         let directory=resolve(base,'public'),path=decodeURIComponent(url.pathname);
         if(path.startsWith('/demo/')){directory=resolve(base,'demo');path=path.slice(5);}
         else if(path==='/styles.css'||path.startsWith('/themes/'))directory=resolve(base,'demo');
-        const route={'/':'/portal.html','/acquire':'/index.html','/survive':'/survive.html','/entry':'/entry.html'};
-        const filename=resolve(directory,'.'+(route[path]||path));
+        const filename=resolve(directory,'.'+(routes.get(path)||path));
         if(!filename.startsWith(directory+sep)||!MIME[extname(filename)])throw new GameError('找不到这个页面。',404);
         let data;try{data=await readFile(filename);}catch{throw new GameError('找不到这个页面。',404);}
         res.writeHead(200,{'Content-Type':MIME[extname(filename)],'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'same-origin','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"});res.end(req.method==='HEAD'?undefined:data);return;
       }
       if(req.method==='POST'&&['register','login'].includes(parts[1])&&parts.length===2){
-        throttle(req);const values=await body(req),user=parts[1]==='register'?await store.register(values):await store.authenticate(values);setSession(res,user.id);json(res,200,{user});return;
+        if(inviteOnly){requireInvite(res);return;}
+        throttle(req);const values=await body(req),user=parts[1]==='register'?await store.register(values):await store.authenticate(values);res.setHeader('Set-Cookie',authCookie('acquire_session',store.session(user.id)));json(res,200,{user});return;
       }
       const user=store.userForToken(cookieToken(req));if(!user)throw new GameError('请先登录你的身份。',401);
       if(parts[1]==='me'&&parts.length===2&&req.method==='GET'){json(res,200,{user:clean(user)});return;}
@@ -98,10 +125,13 @@ export function createApp({filename=resolve(base,'data/acquire.sqlite'),publicUr
       }
       const id=(parts[2]||'').toUpperCase();if(!/^[A-Z2-9]{6}$/.test(id))throw new GameError('房间码应为 6 位字母或数字。',404);
       if(parts[3]==='join'&&req.method==='POST'){
-        await body(req);const s=store.load(id);if(s.status==='deleted')throw new GameError('这间牌桌已由房主删除。',410);if(!s.players.some(p=>p.id===user.id)){
-          if(s.status!=='lobby'||s.players.length>=GAMES.find(g=>g.id===gameType(s)).maxPlayers)throw new GameError('牌桌已经开局或人数已满。',409);
-          store.append(id,s.revision,randomUUID(),user.id,'join',[{type:'PlayerJoined',payload:{player:clean(user)}}]);broadcast(id);
-        }json(res,200,{room:view(id,user.id)});return;
+        await body(req);if(store.joinRoom(id,user))broadcast(id);
+        json(res,200,{room:view(id,user.id)});return;
+      }
+      if(parts.length===4&&parts[3]==='invite'&&req.method==='POST'){
+        await body(req);
+        json(res,200,{path:'/invite#'+store.issueRoomLink(id,user.id)});
+        return;
       }
       const current=store.load(id);
       if(!current.players.some(p=>p.id===user.id))throw new GameError('你不是这间朋友房的成员。',403);

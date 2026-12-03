@@ -23,14 +23,16 @@ try:
         assert json.load(response)['user']['username'] == 'image_test'
         cookie = response.headers['Set-Cookie'].split(';')[0]
     rooms = {}
-    for game in ['acquire', 'survive']:
+    for game in ['acquire', 'survive', 'harbor']:
         payload = json.dumps({'name': '镜像验证-' + game, 'gameType': game}).encode()
         request = urllib.request.Request(base + '/api/rooms', data=payload, headers={'Content-Type': 'application/json', 'Cookie': cookie})
         with urllib.request.urlopen(request) as response:
             room = json.load(response)['room']
             assert room['gameType'] == game
             rooms[game] = room['id']
-    for route, marker in [('/', b'choose-survive'), ('/acquire', b'identity-form'), ('/survive', b'island-board'), ('/island/app.js', b'layoutFor'), ('/island/geometry.js', b'rescue-')]:
+    for route, marker in [('/', b'choose-harbor'), ('/acquire', b'identity-form'), ('/survive', b'island-board'),
+                          ('/island/app.js', b'layoutFor'), ('/island/geometry.js', b'rescue-'),
+                          ('/harbor', b'board-frame'), ('/harbor/board.webp', b'WEBP')]:
         with urllib.request.urlopen(base + route) as response:
             assert marker in response.read(), route + ' missing from image'
     docker('restart', container)
@@ -52,6 +54,6 @@ try:
         request = urllib.request.Request(base + '/api/rooms/' + room_id, headers={'Cookie': cookie})
         with urllib.request.urlopen(request) as response:
             assert json.load(response)['room']['gameType'] == game
-    print('PASS production image routes, nested island assets, non-root runtime and both typed rooms/identity across restart')
+    print('PASS production image routes and assets, non-root runtime, and typed rooms/identity across restart')
 finally:
     subprocess.run(['docker', 'rm', '--force', '--volumes', container], check=True, stdout=subprocess.DEVNULL)

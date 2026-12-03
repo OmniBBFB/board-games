@@ -3,9 +3,18 @@ export const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 export async function api(path,{method='GET',body}={}) {
   const response=await fetch('/api'+path,{method,headers:body?{'Content-Type':'application/json'}:{},body:body?JSON.stringify(body):undefined});
   const data=await response.json();
-  if(!response.ok){if(data.code==='ENTRY_REQUIRED')location.replace('/entry?next='+encodeURIComponent(location.pathname+location.search));const error=Error(data.error||'操作未完成，请重试。');error.status=response.status;throw error;}return data;
+  if(!response.ok){if(['ENTRY_REQUIRED','INVITE_REQUIRED'].includes(data.code))location.replace((data.code==='INVITE_REQUIRED'?'/invite':'/entry')+'?next='+encodeURIComponent(location.pathname+location.search));const error=Error(data.error||'操作未完成，请重试。');error.status=response.status;throw error;}return data;
 }
-export const gamePath=type=>type==='survive'?'/survive':'/acquire';
+export async function roomInvite(id) {
+  const {path}=await api('/rooms/'+encodeURIComponent(id)+'/invite',{method:'POST',body:{}});
+  return new URL(path,location.origin).href;
+}
+export async function copyRoomInvite(id) {
+  const link=await roomInvite(id);
+  try{await navigator.clipboard.writeText(link);return true;}
+  catch{window.prompt('复制邀请链接发给朋友',link);return false;}
+}
+export {gamePath} from '../games.js';
 export const glyph=kind=>icon(kind).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'');
 export function icon(kind,extra='') {
   const paths={
