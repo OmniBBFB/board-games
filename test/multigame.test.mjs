@@ -13,7 +13,7 @@ test('one identity owns typed rooms and old Acquire events survive restart',asyn
  const request=async(path,body,cookie)=>{const res=await fetch(base+path,{method:body?'POST':'GET',headers:{...(body?{'Content-Type':'application/json'}:{}),...(cookie?{Cookie:cookie}:{})},body:body?JSON.stringify(body):undefined});return {status:res.status,data:await res.json(),cookie:res.headers.get('set-cookie')?.split(';')[0]};};
  try{
   await listen();const host=await request('/api/register',{username:'shared_host',nickname:'房主',password:'test-password'}),guest=await request('/api/register',{username:'shared_guest',nickname:'朋友',password:'test-password'});const cookie=host.cookie;
-  assert.deepEqual((await request('/api/games',null,cookie)).data.games.map(g=>g.id),['acquire','survive','harbor']);
+  assert.deepEqual((await request('/api/games',null,cookie)).data.games.map(g=>g.id),['acquire','survive','harbor','corleone']);
   const a=await request('/api/rooms',{name:'旧朋友桌'},cookie),b=await request('/api/rooms',{name:'新海岛',gameType:'survive'},cookie);assert.equal(a.data.room.gameType,'acquire');assert.equal(b.data.room.gameType,'survive');const id=b.data.room.id;
   assert.deepEqual((await request('/api/rooms',null,cookie)).data.rooms.map(r=>r.gameType).sort(),['acquire','survive']);assert.equal((await request('/api/rooms?game=acquire',null,cookie)).data.rooms.length,1);assert.equal((await request('/api/rooms?game=survive',null,cookie)).data.rooms.length,1);
   assert.equal((await request('/api/rooms',{name:'无效',gameType:'other'},cookie)).status,400);assert.equal((await request('/api/rooms?game=other',null,cookie)).status,400);
@@ -22,7 +22,7 @@ test('one identity owns typed rooms and old Acquire events survive restart',asyn
   assert.equal((await request('/api/rooms/'+id+'/commands',cmd,cookie)).data.duplicate,true);assert.equal((await request('/api/rooms/'+id+'/preview',null,cookie)).status,403);assert.equal((await request('/api/rooms/'+id+'/events',null,cookie)).status,404);
   const state=app.store.load(id),before=started.data.room;await app.close();app=createApp({filename,requirePresence:false});await listen();assert.deepEqual(app.store.load(id),state);const restored=(await request('/api/rooms/'+id,null,cookie)).data.room;assert.deepEqual(restored,before);assert.equal((await request('/api/me',null,cookie)).data.user.id,host.data.user.id);
   const legacy='ABC234';app.store.append(legacy,0,randomUUID(),host.data.user.id,'legacy-create',[{type:'RoomCreated',payload:{name:'历史 Acquire',host:host.data.user}}],{create:true});assert.equal((await request('/api/rooms/'+legacy,null,cookie)).data.room.gameType,'acquire');
-  for(const path of ['/','/acquire','/survive','/harbor'])assert.equal((await fetch(base+path)).status,200);
+  for(const path of ['/','/acquire','/survive','/harbor','/corleone'])assert.equal((await fetch(base+path)).status,200);
   assert.match((await fetch(base+'/island/geometry.js')).headers.get('content-type'),/javascript/);
   assert.equal((await fetch(base+'/harbor/board.webp')).headers.get('content-type'),'image/webp');
  }finally{await app.close();await rm(dir,{recursive:true,force:true});}
@@ -40,4 +40,33 @@ test('a pending hidden-card attack persists across restart and only its responde
   const pending=app.store.load(id);await app.close();app=createApp({filename,requirePresence:false});await listen();assert.deepEqual(app.store.load(id),pending);
   const command={commandId:randomUUID(),expectedRevision:pending.revision,command:{type:'respond'}};assert.equal((await request('/api/rooms/'+id+'/commands',command,host.cookie)).status,400);const response=await request('/api/rooms/'+id+'/commands',command,guest.cookie);assert.equal(response.status,200);assert.equal(response.data.room.explorers.find(p=>p.id===victim.id).status,'eliminated');assert.equal((await request('/api/rooms/'+id+'/commands',command,guest.cookie)).data.duplicate,true);
  }finally{await app.close();await rm(dir,{recursive:true,force:true});}
+});
+
+test('Corleone starts with the temporary business deck and survives reload', async () => {
+  const dir = await mkdtemp(join(tmpdir(),'corleone-room-'));
+  const filename = join(dir,'rooms.sqlite');
+  let app = createApp({filename,requirePresence:false});
+  async function listen() { await new Promise(resolve=>app.server.listen(0,'127.0.0.1',resolve)); }
+  async function request(path, body, cookie) {
+    const result = await fetch('http://127.0.0.1:'+app.server.address().port+'/api'+path,{
+      method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(cookie?{cookie}:{})},
+      body:body?JSON.stringify(body):undefined,
+    });
+    return {status:result.status,data:await result.json(),cookie:result.headers.get('set-cookie')?.split(';')[0]};
+  }
+  try {
+    await listen();
+    const host = await request('/register',{username:'corleone_host',nickname:'房主',password:'test-password'});
+    const guest = await request('/register',{username:'corleone_seat',nickname:'朋友',password:'test-password'});
+    const created = await request('/rooms',{gameType:'corleone',name:'纽约'},host.cookie);
+    const url = '/rooms/'+created.data.room.id;
+    const joined = await request(url+'/join',{},guest.cookie);
+    assert.equal(joined.data.room.players.length,2);
+    const start = await request(url+'/commands',{commandId:randomUUID(),expectedRevision:2,command:{type:'start'}},host.cookie);
+    assert.equal(start.status,200);
+    assert.equal(start.data.room.phase,'familyBusiness');
+    const before = await request(url,null,host.cookie);
+    await app.close(); app = createApp({filename,requirePresence:false}); await listen();
+    assert.deepEqual((await request(url,null,host.cookie)).data,before.data);
+  } finally { await app.close(); await rm(dir,{recursive:true,force:true}); }
 });

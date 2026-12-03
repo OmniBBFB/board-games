@@ -1,0 +1,40 @@
+{
+  "GDF001": {
+    "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf",
+    "inspected_copy": "https://cs.uwaterloo.ca/~dtompkin/archive/dtlib/base/The%20Godfather%20-%20Corleone%27s%20Empire.pdf"
+  },
+  "physical-board": {
+    "url": "https://tbgd.blog/wp-content/uploads/2018/07/img_20180703_1736521.jpg",
+    "language": "en",
+    "type": "English retail board photograph"
+  },
+  "BGG-job-counts": {
+    "url": "https://boardgamegeek.com/filepage/152240/printable-set-of-alternate-art-for-job-cards",
+    "status": "page visually inspected",
+    "file": "Number of each Job Card type.pdf",
+    "sha256": "7d6628ae798418e3bdae9d024be21884369ba8dab45847918efc167a11db74f2",
+    "author": "Randy Bieri",
+    "pages": [
+      1
+    ],
+    "last_verified": "2026-12-03"
+  },
+  "workshop-2424958291": {
+    "url": "https://steamcommunity.com/sharedfiles/filedetails/?id=2424958291",
+    "status": "listing-removed; save unavailable"
+  },
+  "owner-supply-confirmation": {
+    "date": "2026-12-03",
+    "statement": "金钱货物牌确认均分",
+    "scope": "每类的分布；组件总数来自 GDF001 第4页。"
+  },
+  "BGG-es-card-aid": {
+    "url": "https://boardgamegeek.com/boardgame/195539/the-godfather-corleones-empire/files#:~:text=Descripci%C3%B3n%20de%20cartas%20de%20trabajos%20y%20aliados",
+    "file": "El_Padrino_-_Ayuda_de_cartas.pdf",
+    "language": "es",
+    "version": "2018-02-01",
+    "sha256": "7d66822f5b7165c6687e0ff7be47512e8fb56e1624607521f02215dd0f107033",
+    "last_verified": "2026-12-03",
+    "type": "社区双页卡牌参考表"
+  }
+}

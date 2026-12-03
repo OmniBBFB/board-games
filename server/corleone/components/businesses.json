@@ -1,0 +1,94 @@
+{
+  "source_id": "GDF001",
+  "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=4",
+  "version": "GDF001, 2017 English base game",
+  "language": "en",
+  "pages": [
+    4,
+    14,
+    27
+  ],
+  "last_verified": "2026-12-03",
+  "status": "incomplete",
+  "expectedTotal": 12,
+  "explanation": "规则书第4页从左到右的六块正面样例，以图中位置编号。12块的完整组合仍待核实。",
+  "test_case": "test/corleone-actions.test.mjs — component inventory",
+  "entries": [
+    {
+      "type": "page4-tile-1",
+      "color": "blue",
+      "front": [
+        "gun",
+        "money1"
+      ],
+      "back": [
+        "gun"
+      ],
+      "count": null
+    },
+    {
+      "type": "page4-tile-2",
+      "color": "blue",
+      "front": [
+        "job",
+        "money2"
+      ],
+      "back": [
+        "job"
+      ],
+      "count": null
+    },
+    {
+      "type": "page4-tile-3",
+      "color": "blue",
+      "front": [
+        "booze",
+        "money1"
+      ],
+      "back": [
+        "booze"
+      ],
+      "count": null
+    },
+    {
+      "type": "page4-tile-4",
+      "color": "blue",
+      "front": [
+        "exchangeGoods"
+      ],
+      "back": [
+        "suitcase"
+      ],
+      "count": null
+    },
+    {
+      "type": "page4-tile-5",
+      "color": "red",
+      "front": [
+        "exchange3"
+      ],
+      "back": [
+        "money3"
+      ],
+      "count": null
+    },
+    {
+      "type": "page4-tile-6",
+      "color": "red",
+      "front": [
+        "narcotics",
+        "suitcase"
+      ],
+      "back": [
+        "narcotics"
+      ],
+      "count": null
+    }
+  ],
+  "printedRule": "printedBusinesses",
+  "temporaryPool": {
+    "countPerListedTile": 1,
+    "expectedTotal": 6,
+    "reason": "用户指定暂用第4页六块已核实商铺"
+  }
+}

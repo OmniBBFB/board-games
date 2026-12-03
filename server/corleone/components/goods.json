@@ -1,0 +1,33 @@
+{
+  "source_id": "GDF001",
+  "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=4",
+  "version": "GDF001, 2017 English base game",
+  "language": "en",
+  "pages": [
+    4
+  ],
+  "last_verified": "2026-12-03",
+  "status": "confirmed",
+  "expectedTotal": 32,
+  "explanation": "用户确认同类均分，结合规则书第4页总数计算。",
+  "test_case": "test/corleone-actions.test.mjs — component inventory",
+  "entries": [
+    {
+      "good": "gun",
+      "count": 8
+    },
+    {
+      "good": "bloodMoney",
+      "count": 8
+    },
+    {
+      "good": "booze",
+      "count": 8
+    },
+    {
+      "good": "narcotics",
+      "count": 8
+    }
+  ],
+  "count_source_id": "owner-supply-confirmation"
+}

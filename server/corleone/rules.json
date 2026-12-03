@@ -1,0 +1,555 @@
+{
+  "sources": {
+    "GDF001": {
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf",
+      "inspected_copy": "https://cs.uwaterloo.ca/~dtompkin/archive/dtlib/base/The%20Godfather%20-%20Corleone%27s%20Empire.pdf"
+    },
+    "physical-board": {
+      "url": "https://tbgd.blog/wp-content/uploads/2018/07/img_20180703_1736521.jpg",
+      "language": "en",
+      "type": "English retail board photograph"
+    },
+    "BGG-es-card-aid": {
+      "url": "https://boardgamegeek.com/boardgame/195539/the-godfather-corleones-empire/files#:~:text=Descripci%C3%B3n%20de%20cartas%20de%20trabajos%20y%20aliados",
+      "file": "El_Padrino_-_Ayuda_de_cartas.pdf",
+      "language": "es",
+      "version": "2018-02-01",
+      "sha256": "7d66822f5b7165c6687e0ff7be47512e8fb56e1624607521f02215dd0f107033",
+      "last_verified": "2026-12-03",
+      "type": "社区双页卡牌参考表"
+    }
+  },
+  "rules": {
+    "setup": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=8",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        8,
+        9
+      ],
+      "explanation": "按人数配置开局。蓝色初始商铺在第一幕新开业前放置。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — setup matches the four player-count columns in GDF001 pp. 8–9",
+      "last_verified": "2026-12-03",
+      "value": [
+        {
+          "publicJobs": 2,
+          "publicAllies": 1,
+          "initialBlueBusinessTurfs": [],
+          "perFamily": {
+            "availableFigures": [
+              "don",
+              "thug",
+              "thug",
+              "thug"
+            ],
+            "controlMarkers": 9,
+            "moneyCards": [
+              1,
+              2,
+              3
+            ],
+            "privateJobs": 2
+          }
+        },
+        {
+          "publicJobs": 3,
+          "publicAllies": 2,
+          "initialBlueBusinessTurfs": [],
+          "perFamily": {
+            "availableFigures": [
+              "don",
+              "thug",
+              "thug"
+            ],
+            "controlMarkers": 9,
+            "moneyCards": [
+              1,
+              2,
+              3
+            ],
+            "privateJobs": 2
+          }
+        },
+        {
+          "publicJobs": 3,
+          "publicAllies": 3,
+          "initialBlueBusinessTurfs": [
+            1
+          ],
+          "perFamily": {
+            "availableFigures": [
+              "don",
+              "thug",
+              "thug"
+            ],
+            "controlMarkers": 9,
+            "moneyCards": [
+              1,
+              2,
+              3
+            ],
+            "privateJobs": 2
+          }
+        },
+        {
+          "publicJobs": 4,
+          "publicAllies": 4,
+          "initialBlueBusinessTurfs": [
+            1,
+            2,
+            3
+          ],
+          "perFamily": {
+            "availableFigures": [
+              "don",
+              "thug",
+              "thug"
+            ],
+            "controlMarkers": 9,
+            "moneyCards": [
+              1,
+              2,
+              3
+            ],
+            "privateJobs": 2
+          }
+        }
+      ]
+    },
+    "acts": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=10",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        10,
+        12,
+        20,
+        22
+      ],
+      "explanation": "依幕轨从左侧读取手牌上限、新商铺颜色、新人物和竞价标记。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — four-player setup and openings use turfs 1 through 5 (pp. 8, 13)",
+      "last_verified": "2026-12-03",
+      "value": [
+        {
+          "handLimit": 5,
+          "businessColor": "blue",
+          "newFigure": null,
+          "bribery": true
+        },
+        {
+          "handLimit": 5,
+          "businessColor": "blue",
+          "newFigure": "consigliere",
+          "bribery": true
+        },
+        {
+          "handLimit": 6,
+          "businessColor": "red",
+          "newFigure": null,
+          "bribery": true
+        },
+        {
+          "handLimit": 2,
+          "businessColor": "red",
+          "newFigure": "heir",
+          "bribery": false
+        }
+      ]
+    },
+    "turfs": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=10",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        10,
+        12,
+        13
+      ],
+      "explanation": "按版图编号排列。新增商铺使用编号最小的空位。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — four-player setup and openings use turfs 1 through 5 (pp. 8, 13)",
+      "last_verified": "2026-12-03",
+      "value": [
+        "Wall Street",
+        "Brooklyn",
+        "Upper East Side",
+        "Queens",
+        "Upper West Side",
+        "Midtown",
+        "Chelsea"
+      ]
+    },
+    "familySpaces": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=10",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        10,
+        11,
+        15
+      ],
+      "explanation": "圆形站位按图自北向南逐行录入，同一行从西向东。park 产生后场收益，不能控制。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — p. 11 examples distinguish park income from numbered turf influence",
+      "last_verified": "2026-12-03",
+      "value": [
+        [
+          5,
+          3,
+          "park"
+        ],
+        [
+          5,
+          7
+        ],
+        [
+          5,
+          7,
+          "park"
+        ],
+        [
+          3,
+          6,
+          "park"
+        ],
+        [
+          3,
+          6
+        ],
+        [
+          7,
+          6,
+          "park"
+        ],
+        [
+          6,
+          4
+        ],
+        [
+          7,
+          6
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          4,
+          2
+        ],
+        [
+          7,
+          6,
+          1
+        ],
+        [
+          6,
+          1
+        ],
+        [
+          7,
+          1
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    },
+    "turfWar": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=18",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        18,
+        19
+      ],
+      "explanation": "逐地盘比较各方棋子数。中立棋子合计，平手或中立领先均保留原控制栈。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — p. 19 example awards Midtown to green and leaves Chelsea tied with neutral",
+      "last_verified": "2026-12-03",
+      "value": null
+    },
+    "markerSupply": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=9",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        9,
+        19
+      ],
+      "explanation": "标记用完时可以放弃或移动一个自己的标记，包括被覆盖的标记。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — spent marker supply gives the winner a choice, preserving buried markers",
+      "last_verified": "2026-12-03",
+      "value": 9
+    },
+    "shakedown": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=4",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        4,
+        16,
+        17
+      ],
+      "explanation": "已对照印刷牌图与正文示例。支付列出的货物，可用毒品替代；领取指定面额现金并选择一家商铺前场。统计 PDF 第 1 页确认 11 张。",
+      "status": "implemented",
+      "test_case": "test/corleone-actions.test.mjs — Shakedown pays exact goods",
+      "last_verified": "2026-12-03",
+      "value": {
+        "color": "blue",
+        "cost": [
+          "bloodMoney",
+          "gun",
+          "booze"
+        ],
+        "moneyCards": [
+          5
+        ],
+        "ability": "shakeDownFront"
+      }
+    },
+    "bribery": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=20",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        20
+      ],
+      "explanation": "从箱内选择具体现金牌，同时揭标。按金额及马头起顺时针选择盟友；零出价和末位保留现金。",
+      "status": "implemented",
+      "test_case": "test/corleone-settlement.test.mjs — sealed bids",
+      "last_verified": "2026-12-03",
+      "value": null
+    },
+    "tribute": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=21",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        21,
+        23
+      ],
+      "explanation": "收回使用过的盟友，再将手牌弃至幕上限。按类型分流，终幕剩余现金入箱。",
+      "status": "implemented",
+      "test_case": "test/corleone-settlement.test.mjs — final tribute",
+      "last_verified": "2026-12-03",
+      "value": null
+    },
+    "endgame": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=23",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        23
+      ],
+      "explanation": "同一区控制标记最多者得奖，同数看最上层。每色已完成任务领先者均得奖。总额相同按地盘奖金数比较。",
+      "status": "implemented",
+      "test_case": "test/corleone-settlement.test.mjs — final tribute",
+      "last_verified": "2026-12-03",
+      "value": {
+        "colors": [
+          "yellow",
+          "blue",
+          "green",
+          "gray"
+        ],
+        "bonus": 5
+      }
+    },
+    "threePlusSpaces": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=10",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        10,
+        15
+      ],
+      "explanation": "棋盘上的六个 3+ 圆位只能在三至五人局使用，索引沿用 familySpaces。",
+      "status": "implemented",
+      "test_case": "test/corleone.test.mjs — two-player board",
+      "last_verified": "2026-12-03",
+      "value": [
+        1,
+        4,
+        7,
+        9,
+        11,
+        12
+      ]
+    },
+    "entracte": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=22",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        12,
+        18,
+        22
+      ],
+      "explanation": "幕间收回棋子，补空任务位，换盟友并增加下一幕商铺。",
+      "status": "implemented",
+      "test_case": "test/corleone-settlement.test.mjs — entracte",
+      "last_verified": "2026-12-03",
+      "value": null
+    },
+    "printedBusinesses": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=10",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        10,
+        14,
+        15,
+        27
+      ],
+      "explanation": "按地盘编号查印刷商铺；每个图标单独结算，中央公园只有后场。",
+      "status": "implemented",
+      "test_case": "test/corleone-actions.test.mjs",
+      "last_verified": "2026-12-03",
+      "value": {
+        "printed-1": {
+          "front": [
+            "job"
+          ],
+          "back": [
+            "job"
+          ]
+        },
+        "printed-2": {
+          "front": [
+            "bloodMoney"
+          ],
+          "back": [
+            "bloodMoney"
+          ]
+        },
+        "printed-3": {
+          "front": [
+            "first",
+            "money1"
+          ],
+          "back": [
+            "money1"
+          ]
+        },
+        "printed-4": {
+          "front": [
+            "exchange2"
+          ],
+          "back": [
+            "suitcase"
+          ]
+        },
+        "printed-5": {
+          "front": [
+            "booze"
+          ],
+          "back": [
+            "booze"
+          ]
+        },
+        "printed-6": {
+          "front": [
+            "gun"
+          ],
+          "back": [
+            "gun"
+          ]
+        },
+        "printed-7": {
+          "front": [
+            "suitcase"
+          ],
+          "back": [
+            "suitcase"
+          ]
+        },
+        "park": {
+          "front": [],
+          "back": [
+            "suitcase"
+          ]
+        }
+      },
+      "corroborated_by": "physical-board"
+    },
+    "familyTurns": {
+      "source_id": "GDF001",
+      "url": "https://cmon-files.s3.amazonaws.com/pdf/assets_item/resource/65/GDF001-Rulebook.pdf#page=13",
+      "version": "2017 English base game, GDF001",
+      "language": "en",
+      "pages": [
+        13,
+        14,
+        15,
+        18,
+        27
+      ],
+      "explanation": "有可用家族棋子时执行一个行动。主动玩家决定前场控制方与自己领取顺序；各自决定图标顺序。公库不足时取可用次低面额。",
+      "status": "implemented",
+      "test_case": "test/corleone-actions.test.mjs",
+      "last_verified": "2026-12-03",
+      "value": null
+    }
+  },
+  "channels": [
+    [
+      "CMON FAQ",
+      "https://support.cmon.com/hc/en-us/articles/28363959379860-How-can-I-check-the-FAQs-for-my-game",
+      "已核对官方检索入口，本作英文官方 FAQ、勘误及版本变化尚未确认。"
+    ],
+    [
+      "BGG Files",
+      "https://boardgamegeek.com/filepage/164181/the-godfather-corleones-empire-consolidated-faq",
+      "社区 FAQ 入口，个别裁定待追溯。"
+    ],
+    [
+      "BGG Jobs",
+      "https://boardgamegeek.com/filepage/152240/printable-set-of-alternate-art-for-job-cards",
+      "已读取 Randy Bieri 的单页数量统计；10款共44张，费用与报酬见 components/jobs.json。"
+    ],
+    [
+      "TableCoach",
+      "https://table.coach/games/the-godfather-corleones-empire",
+      "页码索引。"
+    ],
+    [
+      "The BGDB",
+      "https://thebgdb.org/games/the-godfather-corleones-empire",
+      "元数据。"
+    ],
+    [
+      "实体组件",
+      null,
+      "尚未取得；已查看规则书内的组件及棋盘图。"
+    ],
+    [
+      "Steam SCRIPTED/HD",
+      "https://steamcommunity.com/sharedfiles/filedetails/?id=2424958291",
+      "页面显示已移除，未取得组件存档。"
+    ],
+    [
+      "BGG 西班牙文盟友及任务说明",
+      "https://boardgamegeek.com/boardgame/195539/the-godfather-corleones-empire/files",
+      "本地附件已逐页核验。第2页按幕列出18张盟友及其能力。"
+    ]
+  ]
+}

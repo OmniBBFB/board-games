@@ -1,0 +1,174 @@
+{
+  "source_id": "BGG-job-counts",
+  "url": "https://boardgamegeek.com/filepage/152240/printable-set-of-alternate-art-for-job-cards",
+  "version": "Randy Bieri, 2018-02; English alternate-art count sheet",
+  "language": "en",
+  "pages": [
+    1
+  ],
+  "last_verified": "2026-12-03",
+  "status": "counts-verified; effects implemented",
+  "expectedTotal": 44,
+  "explanation": "按第1页逐格核对费用、张数、颜色及奖金面额。名称沿用该统计图，已实现的特殊能力另见引擎。",
+  "test_case": "test/corleone-actions.test.mjs — component inventory",
+  "entries": [
+    {
+      "type": "cantRefuse",
+      "name": "Can’t Refuse",
+      "color": "yellow",
+      "count": 3,
+      "cost": [
+        "booze"
+      ],
+      "moneyCards": [
+        3
+      ],
+      "effect": "其他每个家族弃一张牌，行动者可选择其中一张入箱"
+    },
+    {
+      "type": "backroomDeal",
+      "name": "Backroom Deal",
+      "color": "yellow",
+      "count": 5,
+      "cost": [
+        "booze",
+        "booze"
+      ],
+      "moneyCards": [
+        2,
+        2
+      ],
+      "effect": "至多三张手中现金入箱"
+    },
+    {
+      "type": "extortion",
+      "name": "Extortion",
+      "color": "yellow",
+      "count": 3,
+      "cost": [
+        "booze",
+        "booze",
+        "booze"
+      ],
+      "moneyCards": [
+        3,
+        3
+      ],
+      "effect": "由目标家族选择箱内三张现金交到行动者手中"
+    },
+    {
+      "type": "muscledOut",
+      "name": "Muscled Out",
+      "color": "green",
+      "count": 3,
+      "cost": [
+        "bloodMoney"
+      ],
+      "moneyCards": [
+        3
+      ],
+      "effect": "移一个棋子到新站位，不触发收益"
+    },
+    {
+      "type": "muscleIn",
+      "name": "Muscle In",
+      "color": "green",
+      "count": 5,
+      "cost": [
+        "bloodMoney",
+        "bloodMoney"
+      ],
+      "moneyCards": [
+        2,
+        2
+      ],
+      "effect": "收回城中一个己方棋子并立即使用"
+    },
+    {
+      "type": "intimidation",
+      "name": "Intimidation",
+      "color": "green",
+      "count": 3,
+      "cost": [
+        "bloodMoney",
+        "bloodMoney",
+        "bloodMoney"
+      ],
+      "moneyCards": [
+        3,
+        3
+      ],
+      "effect": "向一个地盘添加自己的控制标记"
+    },
+    {
+      "type": "takeTheCannoli",
+      "name": "…Take the Cannoli",
+      "color": "gray",
+      "count": 3,
+      "cost": [
+        "gun"
+      ],
+      "moneyCards": [
+        3
+      ],
+      "effect": "移除一名敌方打手至河中"
+    },
+    {
+      "type": "driveByShooting",
+      "name": "Drive-by Shooting",
+      "color": "gray",
+      "count": 5,
+      "cost": [
+        "gun",
+        "gun"
+      ],
+      "moneyCards": [
+        2,
+        2
+      ],
+      "effect": "至多两个不同敌对家族各移除一个棋子至河中"
+    },
+    {
+      "type": "carBomb",
+      "name": "Car Bomb",
+      "color": "gray",
+      "count": 3,
+      "cost": [
+        "gun",
+        "gun",
+        "gun"
+      ],
+      "moneyCards": [
+        3,
+        3
+      ],
+      "effect": "移除所选地盘中的所有敌方家族棋子至河中"
+    },
+    {
+      "type": "shakedown",
+      "name": "Shakedown",
+      "color": "blue",
+      "count": 11,
+      "cost": [
+        "bloodMoney",
+        "gun",
+        "booze"
+      ],
+      "moneyCards": [
+        5
+      ],
+      "effect": "获得一个商铺前场收益，可选择已占据的商铺",
+      "rule": "shakedown"
+    }
+  ],
+  "corroboration": {
+    "source_id": "BGG-es-card-aid",
+    "page": 1,
+    "fields": [
+      "count",
+      "color",
+      "cost",
+      "moneyCards"
+    ]
+  }
+}

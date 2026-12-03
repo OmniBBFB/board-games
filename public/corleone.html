@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>教父：柯里昂帝国 · 朋友桌</title>
+  <link rel="stylesheet" href="/island/theme.css">
+  <script type="module" src="/corleone/room.js"></script>
+</head>
+<body>
+<header class="site-header container"><a class="brand" href="/">朋友桌</a><a href="/">返回游戏大厅</a></header>
+<main class="container">
+  <h1>教父：柯里昂帝国</h1>
+  <p id="notice" role="status">临时商铺池：4 蓝、2 红，各一块。支持 2 至 4 人。</p>
+  <p id="error" class="feedback error" role="alert"></p>
+  <section id="lobby" hidden>
+    <form id="create"><label>牌桌名称 <input name="name" required maxlength="32"></label><button>建房</button></form>
+    <form id="join"><label>房间码 <input name="code" required maxlength="6" minlength="6"></label><button>入座</button></form>
+    <h2>我的牌桌</h2><ul id="rooms"></ul>
+  </section>
+  <section id="table" hidden>
+    <h2 id="room-name"></h2><p id="code"></p><ol id="players"></ol>
+    <div id="game"></div>
+    <button id="invite">复制邀请链接</button><button id="start" hidden>开始游戏</button>
+    <button id="remove" hidden>删除房间</button><a href="/corleone">返回牌桌列表</a>
+  </section>
+</main>
+</body></html>

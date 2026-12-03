@@ -1,0 +1,148 @@
+{
+  "source_id": "BGG-es-card-aid",
+  "url": "https://boardgamegeek.com/boardgame/195539/the-godfather-corleones-empire/files#:~:text=Descripci%C3%B3n%20de%20cartas%20de%20trabajos%20y%20aliados",
+  "version": "2018-02-01",
+  "language": "es",
+  "pages": [
+    2
+  ],
+  "last_verified": "2026-12-03",
+  "status": "composition-verified",
+  "expectedTotal": 18,
+  "explanation": "每列对应一幕，六行各一款。结合 GDF001 第8、22页每幕六张，每格一张。",
+  "test_case": "test/corleone-actions.test.mjs — component inventory",
+  "entries": [
+    {
+      "act": 1,
+      "type": "policeChief",
+      "count": 1,
+      "effect": "displace",
+      "repeat": 1
+    },
+    {
+      "act": 1,
+      "type": "mayor",
+      "count": 1,
+      "effect": "backs",
+      "repeat": 1
+    },
+    {
+      "act": 1,
+      "type": "unionBoss",
+      "count": 1,
+      "effect": "front",
+      "repeat": 1
+    },
+    {
+      "act": 1,
+      "type": "smallTimeBookie",
+      "count": 1,
+      "effect": "bank1",
+      "repeat": "controlledTurfs"
+    },
+    {
+      "act": 1,
+      "type": "taxAdvisor",
+      "count": 1,
+      "effect": "suitcase",
+      "repeat": 1
+    },
+    {
+      "act": 1,
+      "type": "hiredMuscle",
+      "count": 1,
+      "effect": "money2",
+      "repeat": 1
+    },
+    {
+      "act": 2,
+      "type": "policeChief",
+      "count": 1,
+      "effect": "removeEnemy",
+      "repeat": 1
+    },
+    {
+      "act": 2,
+      "type": "mayor",
+      "count": 1,
+      "effect": "control",
+      "repeat": 1
+    },
+    {
+      "act": 2,
+      "type": "unionBoss",
+      "count": 1,
+      "effect": "front",
+      "repeat": 2
+    },
+    {
+      "act": 2,
+      "type": "policeEvidenceManager",
+      "count": 1,
+      "effect": "chooseGood",
+      "repeat": "controlledTurfs"
+    },
+    {
+      "act": 2,
+      "type": "familyAccountant",
+      "count": 1,
+      "effect": "suitcase",
+      "repeat": 2
+    },
+    {
+      "act": 2,
+      "type": "familySoldier",
+      "count": 1,
+      "effect": "money3",
+      "repeat": 1
+    },
+    {
+      "act": 3,
+      "type": "policeChief",
+      "count": 1,
+      "effect": "removeAllEnemies",
+      "repeat": 1
+    },
+    {
+      "act": 3,
+      "type": "mayor",
+      "count": 1,
+      "effect": "backsAndControl",
+      "repeat": 1
+    },
+    {
+      "act": 3,
+      "type": "unionBoss",
+      "count": 1,
+      "effect": "front",
+      "repeat": 3
+    },
+    {
+      "act": 3,
+      "type": "hollywoodProducer",
+      "count": 1,
+      "effect": "money5",
+      "repeat": "controlledTurfs"
+    },
+    {
+      "act": 3,
+      "type": "hotelOwner",
+      "count": 1,
+      "effect": "suitcase",
+      "repeat": 3
+    },
+    {
+      "act": 3,
+      "type": "capo",
+      "count": 1,
+      "effect": "money5",
+      "repeat": 1
+    }
+  ],
+  "expectedByAct": [
+    6,
+    6,
+    6,
+    0
+  ]
+}

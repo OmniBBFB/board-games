@@ -1,10 +1,11 @@
 import * as acquire from './game.mjs';
 import * as survive from './survive.mjs';
+import * as corleone from './corleone/room.mjs';
 import * as harbor from './harbor.mjs';
 import {GAMES} from '../public/games.js';
 
 export {GAMES};
-const engines = new Map([['acquire', acquire], ['survive', survive], ['harbor', harbor]]);
+const engines = new Map([['acquire', acquire], ['survive', survive], ['harbor', harbor], ['corleone', corleone]]);
 export const gameType = state => state?.gameType || 'acquire';
 const engine = state => engines.get(gameType(state));
 export const decide = (state,...args) => engine(state).decide(state,...args);
