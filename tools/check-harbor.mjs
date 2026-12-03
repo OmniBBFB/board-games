@@ -7,9 +7,13 @@ import puppeteer from 'puppeteer-core';
 import {createApp} from '../server/app.mjs';
 import {actingPlayer, project} from '../server/harbor.mjs';
 
+const playerCount = Number(process.env.HARBOR_TEST_PLAYERS ?? 3);
+assert.ok([2, 3, 4, 5].includes(playerCount), 'HARBOR_TEST_PLAYERS must be 2, 3, 4, or 5.');
+const phoneIndex = playerCount - 1;
+const openingDocks = [['rail','pier'], ['works','headland'], ['terrace','market'], ['pier','rail'], ['headland','works']];
 const dir = await mkdtemp(join(tmpdir(), 'harbor-browser-'));
 const filename = join(dir, 'friends.sqlite');
-const output = 'artifacts/harbor';
+const output = playerCount === 3 ? 'artifacts/harbor' : 'artifacts/harbor-' + playerCount;
 const chrome = [process.env.CHROME_PATH, '/usr/bin/google-chrome', '/usr/bin/chromium']
   .find(path => path && existsSync(path));
 const contexts = [], pages = [], users = [], errors = [];
@@ -71,9 +75,9 @@ try {
   assert.match(new URL(share).hash, /^#[0-9a-f]{64}$/);
   await pages[0].keyboard.press('Escape');
 
-  for (const index of [1, 2]) {
+  for (let index = 1; index < playerCount; index++) {
     contexts.push(await browser.createBrowserContext());
-    pages.push(await openPage(contexts[index], ...(index === 2 ? [390, 844] : [])));
+    pages.push(await openPage(contexts[index], ...(index === phoneIndex ? [390, 844] : [])));
     await pages[index].goto(share, {waitUntil: 'domcontentloaded'});
     await acceptInvite(pages[index], index === 1 ? '港口好友2' : '');
     await visible(pages[index], '#lobby-code');
@@ -83,9 +87,9 @@ try {
   await pages[1].goto(share, {waitUntil: 'domcontentloaded'});
   await visible(pages[1], '#lobby-code');
   assert.equal(await myId(pages[1]),firstGuest);
-  assert.equal(app.store.load(id).players.length,3);
-  await pages[2].goto(base+'/?room='+id, {waitUntil: 'domcontentloaded'});
-  await visible(pages[2], '#lobby-code');
+  assert.equal(app.store.load(id).players.length,playerCount);
+  await pages[phoneIndex].goto(base+'/?room='+id, {waitUntil: 'domcontentloaded'});
+  await visible(pages[phoneIndex], '#lobby-code');
   for (const page of pages) users.push(await myId(page));
   await ready(pages[0], '#start-button');
   await pages[0].click('#start-button');
@@ -93,7 +97,7 @@ try {
     await visible(page, '#table-screen');
     await connection(page, '实时连接');
   }
-  console.log('PASS one shared link seats two fresh guests, supports default nickname and preserves a returning identity');
+  console.log('PASS one shared link seats ' + (playerCount - 1) + ' fresh guests and preserves a returning identity');
 
   const pageFor = id => pages[users.indexOf(id)];
   const state = () => app.store.load(id);
@@ -109,7 +113,7 @@ try {
   for (const [index, page] of pages.entries()) {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     assert.equal(await page.$eval('.board-frame img', image => image.complete && image.naturalWidth === 1536), true);
-    if (index !== 1) await page.screenshot({path: join(output, index === 0 ? 'desktop.png' : 'phone.png'), fullPage: true});
+    if (index === 0 || index === phoneIndex) await page.screenshot({path: join(output, index === 0 ? 'desktop.png' : 'phone.png'), fullPage: true});
   }
   const first = users.indexOf(actingPlayer(state()));
   const pauseIndex = (first + 1) % pages.length;
@@ -124,7 +128,8 @@ try {
   console.log('PASS disconnect pause and same-account return');
 
   let commands = 0, deliveries = 0, restarted = false;
-  while (state().status === 'playing' && commands < 80) {
+  const commandLimit = 4 * (4 * playerCount + 1);
+  while (state().status === 'playing' && commands < commandLimit) {
     const before = state();
     if (before.phase === 'bid') {
       if (before.round > 1 && Object.keys(before.bids).length === 0) {
@@ -177,7 +182,10 @@ try {
       const view = project(before, actor);
       if (before.phase === 'dispatch') {
         const targets = view.self.docks;
-        const target = targets[commands % targets.length];
+        const target = before.round === 1
+          ? openingDocks[before.dispatchCount % playerCount][Math.floor(before.dispatchCount / playerCount)]
+          : targets[commands % targets.length];
+        assert.ok(targets.includes(target));
         if (commands % 2 === 0) {
           await ready(page, '[data-dock="' + target + '"]');
           await page.click('[data-dock="' + target + '"]');
@@ -200,11 +208,11 @@ try {
   assert.ok(Object.keys(state().routes).length > 0);
   for (const page of pages) {
     await visible(page, '#results-panel');
-    assert.equal(await page.$$eval('#results tr', rows => rows.length), 3);
+    assert.equal(await page.$$eval('#results tr', rows => rows.length), playerCount);
   }
   await pages[0].screenshot({path: join(output, 'results.png'), fullPage: true});
   assert.deepEqual(errors, []);
-  console.log(`PASS four-round game through browser controls (${commands} commands, ${deliveries} deliveries), concurrent bids, mobile board and results`);
+  console.log(`PASS ${playerCount} players completed four rounds (${commands} commands, ${deliveries} deliveries), concurrent bids, mobile board and results`);
 } finally {
   if (browser) await browser.close();
   await app.close();

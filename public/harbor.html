@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="潮汐账本是 3 至 4 人玩的港口争夺桌游，支持实时朋友房。">
+  <meta name="description" content="潮汐账本是 2 至 5 人玩的港口争夺桌游，支持实时朋友房。">
   <title>潮汐账本 | 朋友桌</title>
   <link rel="stylesheet" href="harbor/table.css">
   <script type="module" src="harbor/app.js"></script>
@@ -35,7 +35,7 @@
         <section class="paper room-forms" aria-label="创建或加入朋友房">
           <form id="create-form">
             <h2>新开一桌</h2>
-            <p class="small muted">3 至 4 人</p>
+            <p class="small muted">2 至 5 人</p>
             <label for="room-name">牌桌名称</label>
             <input id="room-name" name="name" maxlength="32" required>
             <button class="primary" type="submit">创建牌桌</button>
@@ -135,7 +135,7 @@
     <ol class="rules">
       <li><strong>派工</strong>。每轮轮流安排两名工人，每个站点容纳两人，同一玩家本轮只能在该站点派一人。每次派工立即获得该站点的一件货物。两名工人进入相邻站点时，永久取得连接两站的空闲航线。</li>
       <li><strong>暗标</strong>。所有人选择要出的硬币数，报 0 表示放弃。最高出价者支付报价，首先交付合同且有两次交付机会。并列按本轮派工顺序决定。其他人保留硬币，按本轮派工顺序各交付一次。</li>
-      <li><strong>交付</strong>。支付合同所需货物，获得合同声望。可以跳过交付，把货物留到后面。每轮结束，独占站点各得 1 分，每人收入 2 枚硬币，每条自有航线再收入 1 枚，航线收入以 2 枚为上限。清空站点工人，下一位玩家成为先手。</li>
+      <li><strong>交付</strong>。每轮有 5 份公开合同，五人局有 6 份。支付合同所需货物，获得合同声望。可以跳过交付，把货物留到后面。每轮结束，独占站点各得 1 分，每人收入 2 枚硬币，每条自有航线再收入 1 枚，航线收入以 2 枚为上限。清空站点工人，下一位玩家成为先手。</li>
       <li><strong>结算</strong>。第四轮结束后，加总合同、街区与航线分。每条航线值 1 分，每 3 枚硬币再加 1 分。最高分获胜，同分并列。</li>
     </ol>
   </dialog>

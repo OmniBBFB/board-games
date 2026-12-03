@@ -82,6 +82,7 @@ main.container { padding-block: 1.35rem 2.5rem; }
 [data-owner='1'] { --crew: var(--crew-1); }
 [data-owner='2'] { --crew: var(--crew-2); }
 [data-owner='3'] { --crew: var(--crew-3); }
+[data-owner='4'] { --crew: var(--crew-4); }
 .dock { position: absolute; display: grid; place-content: center; min-height: 46px; padding: 0.2rem 0.48rem; min-width: 65px; text-align: center; line-height: 1.15; transform: translate(-50%, -50%); border: 2px solid var(--harbor); background: var(--sheet); color: var(--ink); white-space: nowrap; border-radius: 2px; font-size: 0.85rem; }
 .dock[aria-pressed] { pointer-events: auto; outline: 2px solid var(--brass); }
 .dock[aria-pressed='true'] { background: var(--harbor); color: var(--harbor-ink); outline-width: 3px; }

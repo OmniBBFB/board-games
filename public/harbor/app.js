@@ -194,7 +194,7 @@ function renderLobby() {
   const short = room.players.length < minPlayers;
   const offline = !connected || room.players.some(seat => !seat.online);
   $('start-button').disabled = busy || short || offline;
-  setText('lobby-status', short ? '至少需要 3 位玩家。' : offline ? '等待玩家连接。'
+  setText('lobby-status', short ? '至少需要 ' + minPlayers + ' 位玩家。' : offline ? '等待玩家连接。'
     : room.hostId === me.id ? '朋友们都已连接。' : '等待房主开局。');
 }
 

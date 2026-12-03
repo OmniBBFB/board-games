@@ -100,7 +100,8 @@ test('a room share seats guests or returning members atomically and respects cap
   assert.equal((await redeem(request,token,{},outsider.cookie)).status,200);
   const guest=await redeem(request,token,{browserKey:browserKey()});
   assert.match((await request('/api/me',{cookie:guest.cookie})).data.user.nickname,/^访客 [0-9]{4}$/);
-  assert.equal(site.store.load(id).players.length,4);
+  assert.equal((await redeem(request,token,{browserKey:browserKey(),nickname:'第五位'})).status,200);
+  assert.equal(site.store.load(id).players.length,5);
   assert.equal((await redeem(request,token,{browserKey:browserKey(),nickname:'满员'})).status,409);
   assert.equal((await inspect(request,token,null,proof)).data.needsNickname,false);
   assert.equal((await redeem(request,token,{browserKey:proof})).status,200);
@@ -109,7 +110,7 @@ test('a room share seats guests or returning members atomically and respects cap
   assert.equal((await send(request,path+'/invite',{},host.cookie)).status,409);
   assert.equal((await redeem(request,token,{},retries[0].cookie)).status,200);
   assert.equal((await redeem(request,token,{browserKey:browserKey(),nickname:'晚到的人'})).status,409);
-  assert.equal(site.store.load(id).players.length,4);
+  assert.equal(site.store.load(id).players.length,5);
 });
 
 test('a guest room link passes the old gate and expired links cannot issue a session',async t=>{

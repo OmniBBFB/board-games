@@ -16,6 +16,7 @@ const CONTRACTS = [
     ['修造第一浮桥', 4, 'timber', 'timber'],
     ['市集周末备货', 5, 'grain', 'cloth'],
     ['运河船坞供货', 5, 'grain', 'timber'],
+    ['补做码头遮棚', 5, 'cloth', 'timber'],
   ],
   [
     ['城北粮仓', 4, 'grain', 'grain'],
@@ -23,6 +24,7 @@ const CONTRACTS = [
     ['海事学校', 5, 'grain', 'timber'],
     ['帆船行的订单', 5, 'cloth', 'timber'],
     ['修补救生艇', 8, 'cloth', 'timber', 'timber'],
+    ['修复站前栈台', 4, 'timber', 'timber'],
   ],
   [
     ['码头杂货铺', 4, 'grain', 'grain'],
@@ -30,6 +32,7 @@ const CONTRACTS = [
     ['河口商船补给', 5, 'grain', 'cloth'],
     ['邮轮软装', 5, 'cloth', 'timber'],
     ['北岸秋季展销', 8, 'grain', 'cloth', 'cloth'],
+    ['制作船员制服', 4, 'cloth', 'cloth'],
   ],
   [
     ['冬衣联运', 4, 'cloth', 'cloth'],
@@ -37,12 +40,14 @@ const CONTRACTS = [
     ['节日集市', 5, 'grain', 'cloth'],
     ['修建港务仓', 5, 'cloth', 'timber'],
     ['年度补给船', 8, 'grain', 'grain', 'timber'],
+    ['冬季食堂储粮', 4, 'grain', 'grain'],
   ],
 ];
 
 const cargoLedger = () => Object.fromEntries(Object.keys(CARGO).map(kind => [kind, 0]));
-function newMarket() {
-  return CONTRACTS.map((day, round) => day.map(([name, points, ...cargo], index) => {
+function newMarket(playerCount) {
+  const contractCount = Math.max(5, playerCount + 1);
+  return CONTRACTS.map((day, round) => day.slice(0, contractCount).map(([name, points, ...cargo], index) => {
     const cost = cargoLedger();
     for (const kind of cargo) cost[kind]++;
     return {id: `contract-${round + 1}-${index + 1}`, name, points, cost};
@@ -231,8 +236,9 @@ export function decide(state, actor, command) {
   }
   if (command.type === 'start') {
     requireRule(state.status === 'lobby' && actor === state.hostId, '只有房主可以从等待室开局。');
-    requireRule(state.players.length >= minPlayers && state.players.length <= maxPlayers, '需要 3 至 4 位玩家。');
-    return [event('HarborStarted', {first: randomInt(state.players.length), contracts: newMarket(), coins: STARTING_COINS})];
+    const count = state.players.length;
+    requireRule(count >= minPlayers && count <= maxPlayers, `需要 ${minPlayers} 至 ${maxPlayers} 位玩家。`);
+    return [event('HarborStarted', {first: randomInt(count), contracts: newMarket(count), coins: STARTING_COINS})];
   }
   requireRule(state.status === 'playing', '牌桌当前不能继续行动。');
   if (state.phase === 'bid' && command.type === 'bid') return sealBid(state, actor, command.amount);

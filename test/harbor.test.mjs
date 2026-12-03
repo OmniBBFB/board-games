@@ -17,8 +17,8 @@ function lobby(count) {
 }
 
 test('harbor enforces player count, turn order, dock space and adjacent routes', () => {
-  const small = lobby(2);
-  assert.throws(small.start, /3 至 4/);
+  assert.throws(lobby(1).start, /2 至 5/);
+  assert.throws(lobby(6).start, /2 至 5/);
   const {ids: [a, b, c], command, state, start} = lobby(3);
   assert.throws(() => command(b, {type: 'start'}), /房主/);
   start();
@@ -72,7 +72,7 @@ test('sealed bids stay private, ties use lead order and contracts score exactly 
   assert.equal(project(closed, c).self.bid, null);
 });
 
-for (const count of [3, 4]) {
+for (const count of [2, 3, 4, 5]) {
   test(`harbor plays four rounds and replays without mutating facts for ${count} players`, () => {
     const {ids, events, command, state, start} = lobby(count);
     start();
@@ -82,6 +82,7 @@ for (const count of [3, 4]) {
     assert.deepEqual(s, state());
     for (let round = 1; round <= 4; round++) {
       assert.equal(state().round, round);
+      assert.equal(state().contracts[round - 1].length, count === 5 ? 6 : 5);
       assert.equal(actingPlayer(state()), ids[(round - 1) % count]);
       for (let i = 0; i < count * 2; i++) {
         const current = state();
