@@ -23,16 +23,16 @@ try:
         assert json.load(response)['user']['username'] == 'image_test'
         cookie = response.headers['Set-Cookie'].split(';')[0]
     rooms = {}
-    for game in ['acquire', 'survive', 'harbor']:
+    for game in ['acquire', 'survive', 'corleone']:
         payload = json.dumps({'name': '镜像验证-' + game, 'gameType': game}).encode()
         request = urllib.request.Request(base + '/api/rooms', data=payload, headers={'Content-Type': 'application/json', 'Cookie': cookie})
         with urllib.request.urlopen(request) as response:
             room = json.load(response)['room']
             assert room['gameType'] == game
             rooms[game] = room['id']
-    for route, marker in [('/', b'choose-harbor'), ('/acquire', b'identity-form'), ('/survive', b'island-board'),
+    for route, marker in [('/', b'choose-corleone'), ('/acquire', b'identity-form'), ('/survive', b'island-board'),
                           ('/island/app.js', b'layoutFor'), ('/island/geometry.js', b'rescue-'),
-                          ('/harbor', b'board-frame'), ('/harbor/board.webp', b'WEBP')]:
+                          ('/corleone', b'room-name'), ('/corleone/room.js', b'renderGame')]:
         with urllib.request.urlopen(base + route) as response:
             assert marker in response.read(), route + ' missing from image'
     docker('restart', container)

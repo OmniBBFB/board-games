@@ -1,39 +1,5 @@
 [
   {
-    "date": "2026-12-03",
-    "scope": "app",
-    "shape": "app screen",
-    "theme": "wayfind",
-    "genre": "modern-minimal",
-    "axes": "light/roman-serif/forest-green-brass",
-    "hero": "none (authenticated board game)",
-    "nav": "shared account and game picker with a rules dialog",
-    "footer": "room return and host controls",
-    "imagery": "original harbor illustration with live routes, dock plates and crew markers",
-    "photos": [],
-    "entry": "public/harbor.html",
-    "fingerprint": "live-port-route-map-sealed-berth-auction-contract-ledger",
-    "sections": [
-      "room list and join",
-      "crew lobby",
-      "interactive port map",
-      "dispatch, bids and delivery controls",
-      "contract ledger",
-      "final rankings"
-    ],
-    "signature": "hand-painted harbor threaded with claimable routes and clickable dock plates",
-    "waived": [],
-    "prompt": "Add an original multiplayer harbor game to board-games, using public rules as inspiration and original art.",
-    "sweep": {
-      "fails": 0,
-      "reflex": 0,
-      "warns": 0,
-      "render": "ran, five entry screenshots; authenticated play captured separately",
-      "finishReview": "in-thread desktop and phone authenticated screenshots inspected; map labels legible"
-    },
-    "mode": "build"
-  },
-  {
     "date": "2026-11-02",
     "scope": "app",
     "mode": "responsive adjustment",

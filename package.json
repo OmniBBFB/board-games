@@ -12,7 +12,6 @@
     "dev:demo": "node tools/serve.mjs",
     "test": "node --test test/*.test.mjs",
     "test:ui": "node tools/check-live.mjs",
-    "test:harbor": "node tools/check-harbor.mjs",
     "test:survive": "node tools/check-survive.mjs",
     "test:survive:design": "node tools/check-survive-render.mjs"
   },

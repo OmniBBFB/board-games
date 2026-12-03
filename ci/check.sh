@@ -10,7 +10,6 @@ if [[ " ${*} " == *" --ui "* ]]; then
   node tools/check-room-management.mjs
   npm run test:survive
   npm run test:survive:design
-  npm run test:harbor
 fi
 if [[ " ${*} " == *" --image "* ]]; then
   docker build --tag acquire:check .

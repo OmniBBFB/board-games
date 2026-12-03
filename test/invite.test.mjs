@@ -75,7 +75,7 @@ test('a room share seats guests or returning members atomically and respects cap
   const {request}=site;
   const host=await redeem(request,site.store.issuePersonalLink(null),{nickname:'房主',next:'//unrelated.example'});
   assert.equal(host.data.next,'/');
-  const roomResponse=await send(request,'/api/rooms',{name:'好友港口',gameType:'harbor'},host.cookie);
+  const roomResponse=await send(request,'/api/rooms',{name:'海岛朋友房',gameType:'survive'},host.cookie);
   const id=roomResponse.data.room.id,path='/api/rooms/'+id;
   const outsider=await redeem(request,site.store.issuePersonalLink(null),{nickname:'另一桌的人'});
   assert.equal((await send(request,path+'/invite',{},outsider.cookie)).status,403);
@@ -83,7 +83,7 @@ test('a room share seats guests or returning members atomically and respects cap
   assert.match(issued.data.path,/^\/invite#[0-9a-f]{64}$/);
   const token=issued.data.path.split('#')[1];
   const proof=browserKey();
-  assert.deepEqual((await inspect(request,token,null,proof)).data,{roomName:'好友港口',needsNickname:true});
+  assert.deepEqual((await inspect(request,token,null,proof)).data,{roomName:'海岛朋友房',needsNickname:true});
   assert.equal((await redeem(request,token,{browserKey:proof,nickname:'\u0000'})).status,400);
   assert.equal(site.store.load(id).players.length,1);
   const retries=await Promise.all([
@@ -92,7 +92,7 @@ test('a room share seats guests or returning members atomically and respects cap
   ]);
   for(const guest of retries){
     assert.equal(guest.status,200);
-    assert.equal(guest.data.next,'/harbor?room='+id);
+    assert.equal(guest.data.next,'/survive?room='+id);
   }
   const returning=(await request('/api/me',{cookie:retries[0].cookie})).data.user;
   assert.equal((await request('/api/me',{cookie:retries[1].cookie})).data.user.id,returning.id);

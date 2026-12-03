@@ -10,8 +10,7 @@ const run=promisify(execFile),out=resolve('artifacts/survive'),skill=process.env
 for(const name of ['login-desktop','games-desktop','lobby-desktop','setup-desktop','game-desktop','response-desktop','results-desktop']){
  const source=join(out,name+'.html');if(!existsSync(source)){if(name==='response-desktop')continue;throw Error('Run npm run test:survive first; missing '+source);}
  const html=(await readFile(source,'utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi,'')
-  .replace(/href="\/?island\/theme\.css"/g,'href="../../public/island/theme.css"')
-  .replace(/src="\/?harbor\/board\.webp"/g,'src="../../public/harbor/board.webp"');
+  .replace(/href="\/?island\/theme\.css"/g,'href="../../public/island/theme.css"');
  const path=join(out,'review-'+name+'.html');await writeFile(path,html);snapshots.push(path);
 }
 let browser;
