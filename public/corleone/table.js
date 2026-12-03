@@ -1,3 +1,4 @@
+import {drawBoard} from './board.js';
 const names = {
   cantRefuse:'无法拒绝',backroomDeal:'密室交易',extortion:'敲诈',muscledOut:'驱离',
   muscleIn:'重新派遣',intimidation:'威慑',takeTheCannoli:'带走甜点',driveByShooting:'飞车袭击',
@@ -40,7 +41,9 @@ function cards(parent, title, values) {
     const row = element('label','');
     const input = document.createElement('input');
     input.type='checkbox'; input.value=c.id;
-    row.append(input,document.createTextNode(cardName(c)+' '));
+    row.className='hand-card';
+    row.dataset.kind=c.kind;
+    row.append(input,element('small',({money:'现金',job:'任务',ally:'盟友',good:'货物',goods:'货物'})[c.kind] || '货物'),element('strong',cardName(c)));
     group.append(row);
   }
   parent.append(group);
@@ -58,21 +61,19 @@ export function renderGame(parent, room, viewer, send) {
   const turfName = id => id==='park'?'中央公园':room.board.turfs[id-1].name;
   const phases = {familyBusiness:'家族行动',turfWar:'地盘争夺',bid:'暗标',pickAlly:'选择盟友',tribute:'进贡',finished:'终局'};
   parent.append(element('h2','第 '+room.act+' 幕 · '+phases[room.phase]));
-  const board = element('ul','');
-  room.board.turfs.forEach(t => board.append(element('li',t.name+' · '+(t.control.length?nickname(t.control.at(-1))+' 控制':'尚无控制者'))));
-  parent.append(board);
-  if (room.businesses) {
-    const list = element('details','');
-    list.append(element('summary','查看商铺前场、后场和占位'));
-    for (const turf of room.board.turfs) turf.businesses.forEach((id,i)=>{
-      const shop = room.businesses[id];
-      const piece = room.board.placements.find(p=>p.space===id);
-      if (shop) list.append(element('p',turf.name+(i?' · 新商铺':' · 初始商铺')+
-        ' — 前场 '+shop.front.map(label).join('、')+'；后场 '+shop.back.map(label).join('、')+
-        (piece?' · '+nickname(piece.family)+' 占用':' · 空位')));
-    });
-    parent.append(list);
-  }
+  const targets = {};
+  const map = drawBoard(room,nickname,label,(kind,id)=>{
+    const target=targets[kind];
+    if (!target) return;
+    target.value=String(id);
+    target.focus();
+    target.scrollIntoView({block:'center'});
+  });
+  parent.append(map);
+  const panel=element('section','');
+  panel.className='action-panel';
+  parent.append(panel);
+  parent=panel;
   if (room.revealedMoney) {
     const fact = room.revealedMoney;
     const values = fact.values ?? [fact.value];
@@ -165,6 +166,7 @@ export function renderGame(parent, room, viewer, send) {
     const free = shops.filter(([id])=>!room.board.placements.some(p=>p.space===id));
     if (free.length) {
       const shop = select(controls,'商铺前场',free);
+      targets.shop=shop;
       button(controls,'派出打手',()=>send({type:'place',figure:'thug',space:shop.value,controllerFirst:order.value==='controller'}));
     }
   }
@@ -173,6 +175,7 @@ export function renderGame(parent, room, viewer, send) {
   if (spaces.length && family.length) {
     const figure = select(controls,'家族成员',family.map(f=>[f,label(f)]));
     const space = select(controls,'站位',spaces.map(s=>[s.space,(s.space+1)+' · '+s.turfs.map(turfName).join(' / ')]));
+    targets.space=space;
     button(controls,'派出成员',()=>send({type:'place',figure:figure.value,space:Number(space.value)}));
   }
   const jobs = [...self.hand,...room.publicJobs].filter(c=>c?.kind==='job');
