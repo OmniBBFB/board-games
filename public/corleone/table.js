@@ -1,10 +1,11 @@
+import {hasAction,movementPlan,pickPlan,jobPayment,paymentSummary} from './play/interaction.js';
 import {allyEffect,area,button,icon,markFamily,name,node,title} from './play/kit.js';
 import {commands} from './play/actions.js';
 import {board} from './play/board.js';
 import {installWorkSheet} from './play/work-sheet.js';
 import {showLog} from './play/log.js';
 
-let screen, openWorkSheet, previous, draft, lastView, gridRoom, showGrid=false;
+let screen, workSheet, previous, draft, lastView, gridRoom, showGrid=false;
 
 function readToggle(storage,key){
   try{return window[storage].getItem(key)==='true';}catch{return false;}
@@ -29,21 +30,25 @@ export function renderGame(parent,r,viewer,send,manage){
     const root=parent.attachShadow({mode:'open'});
     screen=node('div','','empire-screen');root.append(screen);
     const css=document.createElement('link');css.rel='stylesheet';css.href='/corleone/play/screen.css';root.prepend(css);
-    openWorkSheet=installWorkSheet(screen);
+    workSheet=installWorkSheet(screen);
   }
   const gridKey='corleone.grid.'+r.id;
   if(gridRoom!==r.id){
     gridRoom=r.id;showGrid=readToggle('sessionStorage',gridKey);
   }
-  const key=r.id+'/'+r.revision;
+  // Other players can submit while this player is still assembling a bid or tribute.
+  const simultaneous=(r.phase==='bid' && !me.submitted) ||
+    (r.phase==='tribute' && me.hand.length>r.handLimit);
+  const key=[r.id,viewer,r.act,simultaneous?r.phase:r.revision].join('/');
   if(previous!==key){draft=fresh();previous=key;}
-  const snapshot=JSON.stringify(r);
+  const snapshot=key+JSON.stringify(r);
   if(lastView===snapshot)return;
   lastView=snapshot;
   const d=draft;
   const who=id=>r.players.find(p=>p.id===id)?.nickname || '中立';
   const canStart=r.phase==='familyBusiness' && r.actingPlayerId===viewer && !r.turn &&
     !r.icons && !r.offeredJobs && !r.paused;
+  if(!d.mode && r.icons?.length)d.mode=r.icons[0];
   const inCase=r.phase==='bid'||r.icons?.includes('giveCash');
 
   function inspectCard(card){
@@ -56,6 +61,7 @@ export function renderGame(parent,r,viewer,send,manage){
     const openSettings=screen.querySelector('.room-settings')?.open;
     const returnFocus=screen.getRootNode().activeElement;
     const focusTitle=returnFocus?.getAttribute('aria-label') || returnFocus?.title;
+    workSheet.setTurnReminder(hasAction(r,viewer));
     screen.replaceChildren();screen.classList.toggle('dark',dark);
     const head=node('header','','play-head');
     const brand=node('strong','柯里昂帝国','wordmark');brand.prepend(icon('rose'));
@@ -67,7 +73,7 @@ export function renderGame(parent,r,viewer,send,manage){
     theme.title='深色配色';theme.setAttribute('aria-pressed',String(dark));
     const network=button('全部连线',()=>{showGrid=!showGrid;saveToggle('sessionStorage',gridKey,showGrid);refresh();});
     network.title='显示本局所有站位与街区的连线';network.setAttribute('aria-pressed',String(showGrid));
-    const cover=button('工作图',openWorkSheet,'work-toggle');cover.title='切换项目进度表（B），按 Esc 返回';
+    const cover=button('工作图',workSheet.open,'work-toggle');cover.title='切换项目进度表（B），按 Esc 返回';
     const back=node('a','离开牌桌');back.href='/corleone';tools.append(theme,network,cover,back);head.append(tools);
     const supply=section('公共供应','supply');
     function stock(k,label,n,card){
@@ -87,8 +93,16 @@ export function renderGame(parent,r,viewer,send,manage){
     const roster=section('家族席位','roster');
     for(const [i,p] of r.players.entries()){
       const b=button('',()=>{d.cardInfo={kind:'seat',player:p.id};refresh();},'seat-row');
-      markFamily(b,r,p.id);b.title=p.nickname;b.append(node('b',String(i+1),'seal'),node('span',p.nickname,'name'),
-        node('small',p.id===viewer?'你':p.handCount+' 张','meta'));roster.append(b);
+      const identity=node('span','','identity');
+      identity.append(node('b',p.nickname,'name'),node('small',(p.id===viewer?'你 · ':'')+'手牌 '+p.handCount+' 张','meta'));
+      const reserve=node('span','','reserve');
+      const thugs=p.reserve.filter(f=>f==='thug').length;
+      for(const [k,label,n] of [['thug','打手',thugs],['family','成员',p.reserve.length-thugs]]){
+        const amount=node('span','','piece-count');amount.dataset.kind=k;
+        amount.append(icon(k),node('small',label),node('b',String(n)));reserve.append(amount);
+      }
+      markFamily(b,r,p.id);b.title=p.nickname;b.dataset.seat=p.id;
+      b.append(node('b',String(i+1),'seal'),identity,reserve);roster.append(b);
     }
     ledger.append(roster);
     for(const [heading,cards,cls] of [['公共任务',r.publicJobs,'market'],['本幕盟友',r.allies,'allies']]){
@@ -121,8 +135,21 @@ export function renderGame(parent,r,viewer,send,manage){
     const hand=section(inCase?'箱中现金':'我的手牌','hand'),strip=node('div','','card-row');
     const source=inCase?me.suitcase.filter(c=>c.kind==='money'):me.hand;
     hand.firstChild.append(node('small','　'+source.length+' 张','meta'));
+    const plan=pickPlan(r,me,d);
+    if(plan){
+      const value=source.filter(c=>d.cards.has(c.id) && c.kind==='money').reduce((sum,c)=>sum+c.value,0);
+      const picks=plan.min===plan.max?'需 '+plan.max+' 张':'最多 '+plan.max+' 张';
+      hand.firstChild.append(node('small','　已选 '+d.cards.size+' 张 / '+picks+(value?' · $'+value:''),'pick-count'),
+        button(d.reading?'返回选牌':'查看牌面',()=>{d.reading=!d.reading;d.cardInfo=null;refresh();},'read-mode'));
+    }
     for(const c of source){
-      const b=button('',()=>inspectCard(c),'hand-tile '+c.kind);
+      const choosing=plan && !d.reading;
+      const b=button('',()=>{
+        if(!choosing)return inspectCard(c);
+        if(d.cards.has(c.id))d.cards.delete(c.id);else if(plan.max===1){d.cards.clear();d.cards.add(c.id);}else d.cards.add(c.id);
+        d.cardInfo=null;refresh();
+      },'hand-tile '+c.kind);
+      b.disabled=Boolean(choosing && (!plan.accept(c)||(plan.max!==1 && d.cards.size>=plan.max && !d.cards.has(c.id))));
       b.setAttribute('aria-pressed',String(d.cards.has(c.id)||d.cardInfo?.id===c.id));
       b.title=title(c);b.append(node('small',name(c.kind)),icon(c.good||c.kind),node('strong',title(c),'name'));strip.append(b);
     }
@@ -142,7 +169,13 @@ export function renderGame(parent,r,viewer,send,manage){
       body.append(node('p',r.turn.owner===viewer?'确认结束后交接回合。':'等待行动家族确认结束回合。'));
       if(r.turn.owner===viewer)buttons.append(button('确认结束回合',()=>submit({type:'endTurn'}),'confirm'));
     }else commands({r,me,d,refresh,submit,buttons},menu,body);
+    if(plan){
+      const valid=d.cards.size>=plan.min && d.cards.size<=plan.max;
+      const primary=buttons.querySelector('.confirm');
+      if(primary&&!valid)primary.disabled=true;
+    }
     const c=d.cardInfo;
+    if(r.offeredJobs && !c)details.firstChild.textContent='选择保留的任务';
     if(c){
       body.replaceChildren();buttons.replaceChildren();
       if(c.kind==='seat'){
@@ -152,7 +185,7 @@ export function renderGame(parent,r,viewer,send,manage){
         if(p.reserve)body.append(node('p','待派打手 '+p.reserve.filter(k=>k==='thug').length+' · 家族成员 '+p.reserve.filter(k=>k!=='thug').length));
       }else if(c.kind==='district'){
         details.firstChild.textContent=c.turf==='park'?'中央公园':c.turf+'号 '+area(c.turf);
-        body.append(node('p','相邻站位　'+r.spaces.filter(s=>s.turfs.includes(c.turf)).map(s=>s.space+1).join('、')));
+        body.append(node('p','相邻站位　'+r.spaces.filter(s=>(s.available||r.board.placements.some(p=>p.space===s.space))&&s.turfs.includes(c.turf)).map(s=>s.space+1).join('、')));
         if(c.turf==='park')body.append(node('p','仅后场 · 存入一张现金'));
         else for(const id of r.board.turfs.find(t=>t.id===c.turf).businesses){
           const def=r.businesses[id];body.append(node('p','前场 '+def.front.map(name).join('、')+' / 后场 '+def.back.map(name).join('、')));
@@ -165,18 +198,10 @@ export function renderGame(parent,r,viewer,send,manage){
         if(c.kind==='money')body.append(node('p','面额 $'+c.value+'。可通过入箱效果存入手提箱。'));
         if(c.kind==='good')body.append(node('p',c.good==='narcotics'?'支付任务费用时可代替一种普通货物。':'可作为一份'+name(c.good)+'支付任务费用。'));
         const playable=canStart && (me.hand.some(x=>x.id===c.id)||r.publicJobs.some(x=>x?.id===c.id));
+        if(playable && c.kind==='job')body.append(node('p',paymentSummary(jobPayment(c.cost,me.hand)),'payment-status'));
         if(playable && ['job','ally'].includes(c.kind))buttons.append(button(c.kind==='job'?'准备执行任务':'准备使用盟友',()=>{
-          d.mode=c.kind;d.fields={card:c.id};d.space=undefined;d.cards.clear();d.cardInfo=null;refresh();
+          delete d.paymentChoice;d.reading=false;d.mode=c.kind;d.fields={card:c.id};d.space=undefined;d.cards.clear();d.cardInfo=null;refresh();
         },'confirm'));
-        const anyCard=r.phase==='tribute'||['exchange1','exchange2','exchange3','exchangeGoods','offerDiscard'].includes(d.mode);
-        const cashOnly=inCase||['suitcase','backroomDeal'].includes(d.mode);
-        const selectsGoods=canStart && d.mode==='job';
-        const selectable=anyCard || (cashOnly && c.kind==='money') || (selectsGoods && c.kind==='good');
-        if(selectable && source.some(x=>x.id===c.id) && !r.turn?.ready && (r.actingPlayerId===viewer||['tribute','bid'].includes(r.phase))){
-          buttons.append(button(d.cards.has(c.id)?'取消选择此牌':'选择此牌',()=>{
-            if(d.cards.has(c.id))d.cards.delete(c.id);else d.cards.add(c.id);d.cardInfo=null;refresh();
-          },'select-card'));
-        }
       }
       buttons.prepend(button('返回行动',()=>{d.cardInfo=null;refresh();},'back-action'));
     }
@@ -187,7 +212,25 @@ export function renderGame(parent,r,viewer,send,manage){
     for(const b of buttons.children)if(r.paused)b.disabled=true;
     body.prepend(alerts);details.append(body,buttons);
     const stage=node('section','','stage'),caption=node('div','','influence-caption');
+    const movement=movementPlan(r,me,d);
+    function movePick(kind,id){
+      if(!movement)return false;
+      const piece=movement.pieces.find(p=>p.space===id);
+      d.cardInfo=null;
+      if(kind==='district' && movement.piece?.figure==='policeChief' && movement.destinations.includes(id)){
+        d.fields.destination=id;
+      }else if(kind==='district' && movement.chief){
+        if(!r.board.turfs.some(t=>t.id===id) || d.fields.turf===id)return true;
+        d.fields.turf=id;delete d.fields.target;delete d.fields.destination;
+      }else if(kind!=='district' && piece){
+        d.fields.target=id;d.fields.destination=piece.figure==='policeChief'?piece.turfs[0]:id;
+      }else if(kind!=='district' && movement.piece?.figure!=='policeChief' && movement.destinations.includes(id)){
+        d.fields.destination=id;
+      }
+      d.inspect=null;refresh();return true;
+    }
     const surface=board(r,d,(kind,id)=>{
+      if(movePick(kind,id))return;
       d.cardInfo=null;
       if(kind==='shop')d.inspect=r.board.turfs.find(t=>t.businesses.includes(id)).id;
       if(canStart){
@@ -197,14 +240,14 @@ export function renderGame(parent,r,viewer,send,manage){
       }
       if(kind==='spot')d.inspect={station:id};
       refresh();
-    },id=>{d.inspect=id;d.cardInfo={kind:'district',turf:id};refresh();},caption,showGrid);
+    },id=>{if(movePick('district',id))return;d.inspect=id;d.cardInfo={kind:'district',turf:id};refresh();},caption,showGrid,movement);
     const zoom=node('div','','zoom');
     for(const [label,change] of [['+',.25],['−',-.25],['适配',0]]){
       const b=button(label,()=>{d.zoom=change?Math.min(2,Math.max(1,d.zoom+change)):1;refresh();});b.title=change>0?'放大地图':change<0?'缩小地图':'恢复地图比例';zoom.append(b);
     }
     surface.firstChild.style.width=surface.firstChild.style.height=d.zoom*100+'%';
     stage.append(surface,zoom,caption);
-    const dock=node('div','','command-dock');dock.append(hand,menu,details);
+    const dock=node('div','','command-dock');dock.classList.toggle('choosing-job',Boolean(r.offeredJobs)&&!c);dock.append(hand,menu,details);
     screen.append(head,supply,stage,ledger,dock);
     if(focusTitle)[...screen.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||b.title)===focusTitle)?.focus({preventScroll:true});
     scrolls.forEach((s,i)=>screen.querySelector(s)?.scrollTo(...offsets[i]));

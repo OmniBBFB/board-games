@@ -157,7 +157,7 @@ export function settlementView(state, viewer) {
     markerOwner: state.markerOwner, turf: state.turf,
     picking: state.players[state.pickOrder[0]]?.id,
     players: state.players.map((player, i) => ({
-      id: player.id, handCount: player.hand.length, submitted: state.bids[i] !== null,
+      id: player.id, reserve: player.reserve, handCount: player.hand.length, submitted: state.bids[i] !== null,
       bid: revealed || player.id === viewer ? state.bids[i]?.total : undefined,
       hand: player.id === viewer ? player.hand : undefined,
       suitcase: player.id === viewer ? player.suitcase : undefined,

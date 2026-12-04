@@ -1,3 +1,4 @@
+import {movementPlan,jobPayment,paymentSummary} from './interaction.js';
 import {area,backs,button,icon,name,pieceName,node,payout,title} from './kit.js';
 
 export function commands(ctx,menu,detail){
@@ -27,11 +28,24 @@ export function commands(ctx,menu,detail){
     s.selectedIndex=choices.length?index:-1;
     function assign(v){if(key==='space')d.space=v;else fields[key]=v;}
     assign(choices[index]?.[0]);
-    s.onchange=()=>{if(key==='space')d.inspect=null;assign(choices[s.selectedIndex][0]);refresh();};
+    s.onchange=()=>{
+      if(key==='card' || key==='turf'){
+        d.cards.clear();
+        delete fields.target;
+        delete fields.destination;
+      }
+      if(key==='card'){
+        delete d.paymentChoice;
+        delete fields.turf;
+      }
+      if(key==='space')d.inspect=null;
+      assign(choices[s.selectedIndex][0]);
+      refresh();
+    };
     return choices[index]?.[0];
   }
   function add(key,label,build){options.push({key,label,build});}
-  function confirm(label,payload){const b=button(label,()=>submit(payload()),'confirm');b.disabled=r.paused;buttons.append(b);}
+  function confirm(label,payload,valid=true){const b=button(label,()=>submit(payload()),'confirm');b.disabled=r.paused||!valid;buttons.append(b);return b;}
   function ordered(always=false){
     const controller=r.board.turfs.find(t=>t.businesses.includes(d.space))?.control.at(-1);
     if(always || controller!=null && controller!==me.id)field('controllerFirst','前场领取顺序',[[false,'行动家族先'],[true,'控制家族先']]);
@@ -46,16 +60,28 @@ export function commands(ctx,menu,detail){
     field(key,fallback,entries.map(x=>[x.id,title(x)]));
   }
   function pieceOptions(list){return list.map(p=>[p.space,nickname(p.family)+' '+pieceName(p.figure)+' / '+p.turfs.map(area).join('、')]);}
-  function relocations(p){
-    if(!p)return [];
-    if(p.figure==='policeChief')return turfs;
-    return ['thug','unionBoss'].includes(p.figure)?free:spots;
+  function mapMove(){
+    const m=movementPlan(r,me,d);
+    if(!m)return true;
+    detail.append(node('p',m.message,'move-instruction'));
+    if(m.piece && !m.valid)detail.append(node('small','此效果必须移至另一个空位。'));
+    return m.valid;
   }
   function markerField(){field('replacement','控制标记',[[null,'放弃放置'],...markers]);}
   const myTurn=r.actingPlayerId===me.id;
   if(r.phase==='familyBusiness' && myTurn){
     if(r.offeredJobs){
-      for(const c of r.offeredJobs)add(c.id,title(c),()=>{detail.append(node('p',c.effect));confirm('保留任务',()=>({type:'keepJob',card:c.id}));});
+      detail.classList.add('offer-grid');
+      for(const c of r.offeredJobs){
+        const selected=fields.keep===c.id;
+        const b=button('',()=>{fields.keep=c.id;refresh();},'offer');
+        b.setAttribute('aria-pressed',String(selected));
+        const colors={green:'绿色',blue:'蓝色',gray:'灰色',yellow:'黄色'};
+        b.append(node('strong',title(c)),node('small',(colors[c.color]||c.color)+'任务'),node('span','费用　'+c.cost.map(name).join('、')),node('span','收益　'+c.moneyCards.map(v=>'$'+v).join(' + ')),node('p',c.effect));
+        detail.append(b);
+      }
+      menu.append(node('p','从两张任务中保留一张'));
+      confirm('确认保留任务',()=>({type:'keepJob',card:fields.keep}),Boolean(fields.keep));return;
     }else if(r.icons){
       for(const k of new Set(r.icons))add(k,name(k),()=>{
         preview([k]);
@@ -70,15 +96,9 @@ export function commands(ctx,menu,detail){
           const choices=[[null,'不选择'],...pieceOptions(enemies)];
           field('a','第一目标',choices);field('b','第二目标',choices.filter(([id])=>id===null||pieces.find(p=>p.space===id)?.family!==pieces.find(p=>p.space===fields.a && fields.a!==null)?.family));
         }
-        if(['muscleIn','muscledOut'].includes(k)){
-          const list=k==='muscleIn'?pieces.filter(p=>p.family===me.id):pieces;
-          field('target','移动人物',pieceOptions(list));
-          const p=list.find(p=>p.space===fields.target);
-          const dest=relocations(p);
-          if(k==='muscleIn'&&p)dest.push([p.space,'原位']);
-          field('destination','目的地',dest);ordered(true);
-        }
-        confirm('执行'+name(k),()=>({type:'useIcon',icon:k,...fields,cards:cards(),targets:[fields.a,fields.b].filter(x=>x!=null)}));
+        const valid=mapMove();
+        if(k==='muscleIn' && fields.target!==undefined && fields.destination!=null && typeof fields.destination==='string')ordered(true);
+        confirm('执行'+name(k),()=>({type:'useIcon',icon:k,...fields,cards:cards(),targets:[fields.a,fields.b].filter(x=>x!=null)}),valid);
         if(!r.mandatory)confirm('放弃此收益',()=>({type:'skipIcon',icon:k}));
       });
     }else{
@@ -98,16 +118,25 @@ export function commands(ctx,menu,detail){
       const jobs=[...me.hand,...r.publicJobs].filter(c=>c?.kind==='job');
       if(jobs.length)add('job','完成任务',()=>{
         attach('card',jobs,'任务牌');const c=jobs.find(j=>j.id===fields.card);
-        detail.append(node('p','支付 '+c.cost.map(name).join('、')+'。'+c.effect));
+        const payment=jobPayment(c.cost,me.hand);
+        detail.append(node('p','费用　'+c.cost.map(name).join('、')),node('p',c.effect),node('p',paymentSummary(payment),'payment-status'));
+        let selected=payment.choices.length===1?payment.choices[0]:null;
+        if(payment.choices.length>1){
+          selected=payment.choices.find(option=>option.key===d.paymentChoice);
+          for(const option of payment.choices){
+            const pick=button(option.label,()=>{d.paymentChoice=option.key;refresh();},'payment-choice');
+            pick.setAttribute('aria-pressed',String(option===selected));detail.append(pick);
+          }
+        }
         if(c.type==='shakedown'){field('space','勒索目标',shops);ordered();}
         field('rewardFirst','赏金顺序',[[true,'先拿赏金'],[false,'先用能力']]);
         preview([...c.moneyCards.map(v=>'money'+v),...(c.type==='shakedown'?r.businesses[d.space].front:[])]);
-        confirm('支付并完成',()=>({type:'completeJob',...fields,controllerFirst:!!fields.controllerFirst,space:d.space,cards:cards()}));
+        confirm('确认支付并执行',()=>({type:'completeJob',...fields,controllerFirst:!!fields.controllerFirst,space:d.space,cards:selected.ids}),Boolean(selected));
       });
       const allies=me.hand.filter(c=>c.kind==='ally');
       if(allies.length)add('ally','使用盟友',()=>{
         attach('card',allies,'盟友');const c=allies.find(x=>x.id===fields.card);
-        let effects=[],earlier=[];
+        let effects=[],earlier=[],valid=true;
         if(c.type==='unionBoss'){
           field('space','商铺',free);ordered();
           if(d.space!=null){effects=Array(c.repeat).fill(r.businesses[d.space].front).flat();earlier=prior(d.space);}
@@ -116,14 +145,11 @@ export function commands(ctx,menu,detail){
           if(c.effect!=='backs'){field('turf','控制相邻地盘',turfs.filter(([id])=>s?.turfs.includes(id)));if(markers.length>=9)markerField();}
           if(c.effect!=='control')effects=backs(r,d.space);
         }else if(c.type==='policeChief'){
-          field('turf','街区',turfs);
-          if(c.act!==3){
-            const targets=pieces.filter(p=>p.turfs.includes(fields.turf)&&p.figure!=='policeChief'&&(c.act===1||p.family!=null&&p.family!==me.id));
-            field('target','目标人物',pieceOptions(targets));
-            if(c.act===1)field('destination','移动至',relocations(targets.find(p=>p.space===fields.target)));
-          }
+          field('turf','局长前往',c.act===1?[[undefined,'选择编号街区'],...turfs.map(([id,label])=>[id,id+'号 '+label])]:turfs);
+          if(c.act===1)valid=mapMove();
+          if(c.act===2)field('target','目标人物',pieceOptions(pieces.filter(p=>p.turfs.includes(fields.turf)&&p.family!=null&&p.family!==me.id)));
         }else effects=Array(c.repeat==='controlledTurfs'?r.board.turfs.filter(t=>t.control.at(-1)===me.id).length:c.repeat).fill(c.effect);
-        preview(effects,earlier);confirm('确认使用盟友',()=>({type:'playAlly',...fields,space:d.space}));
+        preview(effects,earlier);confirm('确认使用盟友',()=>({type:'playAlly',...fields,space:d.space}),valid);
       });
     }
   }
@@ -139,7 +165,7 @@ export function commands(ctx,menu,detail){
     // Tasks and allies are prepared by reading the corresponding card.
     if(choosingAction && !['shop','spot'].includes(o.key))continue;
     const b=button(o.label,()=>{
-      d.cardInfo=null;d.inspect=null;d.mode=o.key;d.space=undefined;d.fields={};d.cards.clear();refresh();
+      d.cardInfo=null;d.inspect=null;d.mode=o.key;d.reading=false;d.space=undefined;d.fields={};d.cards.clear();refresh();
     },chosen===o?'selected':'');
     if(choosingAction){
       const thug=o.key==='shop';

@@ -38,7 +38,11 @@ function sheetContent(){
 // Keep the cover outside the live game subtree so SSE redraws cannot uncover it.
 export function installWorkSheet(screen){
   const root=screen.getRootNode(),originalTitle=document.title;
-  let pane,close;
+  let pane,close,needsAction=false;
+  function updateTitle(){
+    const label=screen.inert?'项目周计划.xlsx':originalTitle;
+    document.title=needsAction?'到你啦 · '+label:label;
+  }
   function setOpen(open){
     if(!pane){
       pane=sheetContent();root.append(pane);
@@ -46,7 +50,7 @@ export function installWorkSheet(screen){
       pane.querySelector('header').append(close);
     }
     pane.hidden=!open;screen.inert=open;
-    document.title=open?'项目周计划.xlsx':originalTitle;
+    updateTitle();
     const focus=open?close:screen.querySelector('.work-toggle');
     focus?.focus({preventScroll:true});
   }
@@ -58,5 +62,8 @@ export function installWorkSheet(screen){
       event.preventDefault();setOpen(!pane||pane.hidden);
     }
   });
-  return ()=>setOpen(true);
+  return {
+    open:()=>setOpen(true),
+    setTurnReminder(value){needsAction=value;updateTitle();}
+  };
 }
