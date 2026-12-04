@@ -1,4 +1,4 @@
-import {area,button,icon,name,node,title} from './play/kit.js';
+import {allyEffect,area,button,icon,markFamily,name,node,title} from './play/kit.js';
 import {commands} from './play/actions.js';
 import {board} from './play/board.js';
 
@@ -26,6 +26,19 @@ export function renderGame(parent,r,viewer,send,manage){
   const d=draft;
   const who=id=>r.players.find(p=>p.id===id)?.nickname || '中立';
   const inTurn=r.actingPlayerId===viewer;
+  function inspectCard(card){
+    const dialog=node('dialog','','card-sheet');
+    dialog.setAttribute('aria-label',title(card)+'牌面');
+    dialog.append(node('small',card.kind==='ally'?'第 '+card.act+' 幕盟友':'任务牌'),node('h2',title(card)));
+    if(card.kind==='job'){
+      dialog.append(node('p','所需货物　'+card.cost.map(name).join('、')),
+        node('p','赏金　'+card.moneyCards.map(v=>'$'+v).join(' + ')),node('p',card.effect));
+    }else dialog.append(node('p',allyEffect(card)));
+    dialog.append(button('关闭',()=>dialog.close()));
+    dialog.onclose=()=>dialog.remove();
+    screen.getRootNode().append(dialog);
+    dialog.showModal();
+  }
   function refresh(){
     const top=screen.querySelector('.map-scroll')?.scrollTop||0,left=screen.querySelector('.map-scroll')?.scrollLeft||0;
     const railScroll=screen.querySelector('.ledger')?.scrollTop||0;
@@ -53,7 +66,7 @@ export function renderGame(parent,r,viewer,send,manage){
     supply.append(node('h3','公共牌堆'));
     stock('job','任务',r.supply.jobs);stock('job','弃牌',r.supply.discardedJobs);
     r.supply.allies.forEach((n,i)=>stock('ally','第 '+(i+1)+' 幕',n));
-    const legend=node('p','圆位色环对应相邻街区的编号色。点选圆位可查看范围；中央公园只提供后场收益。','hint');supply.append(legend);
+    const legend=node('p','点街区查看相邻站位，点圆位查看影响范围。占位颜色对应家族总览，中央公园只提供后场收益。','hint');supply.append(legend);
 
     const nextTurf=r.act<4 && r.board.turfs.find(t=>t.businesses.length===1);
     if(nextTurf)supply.append(node('h3','下一幕开业'),node('p',nextTurf.id+'号 '+area(nextTurf.id)),node('small','按街区编号，优先填最低编号的空铺位。'));
@@ -64,6 +77,7 @@ export function renderGame(parent,r,viewer,send,manage){
       const row=node('tr');row.classList.toggle('mine',p.id===viewer);
       const controls=r.board.turfs.filter(t=>t.control.at(-1)===p.id).length;
       for(const val of [p.nickname+(p.id===viewer?'（你）':''),p.handCount,p.reserve?.length??'—',controls])row.append(node('td',String(val)));
+      markFamily(row.firstChild,r,p.id);
       table.append(row);
     }
     roster.append(table);ledger.append(roster);
@@ -81,17 +95,23 @@ export function renderGame(parent,r,viewer,send,manage){
     const market=section('公共任务','market'),contracts=node('div','','contracts');
     for(const c of r.publicJobs){
       if(!c){contracts.append(node('span','空位','empty'));continue;}
-      const b=button('',()=>{if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused)selectCard(c);else{d.inspect=c;refresh();}},'contract '+c.color);
+      const b=button('',()=>{if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused)selectCard(c);else inspectCard(c);},'contract '+c.color);
       b.append(node('b',title(c)),node('small',c.cost.map(name).join('、')),node('strong','赏金 $'+c.moneyCards.reduce((a,b)=>a+b,0)));
       contracts.append(b);
     }
     market.append(contracts);ledger.append(market);
     const allies=section('本幕盟友','allies');
-    for(const c of r.allies||[]){const item=node('p',title(c));item.prepend(icon('ally'));allies.append(item);}
+    for(const c of r.allies||[]){const item=button(title(c),()=>inspectCard(c));item.prepend(icon('ally'));allies.append(item);}
     if(!r.allies?.length)allies.append(node('p','无公开盟友'));
     ledger.append(allies);
     const intel=section('地盘档案','intel');
-    if(d.inspect?.kind)intel.append(node('b',title(d.inspect)),node('p',d.inspect.effect));
+    const district=d.inspect==='park'||Number.isInteger(d.inspect)?d.inspect:null;
+    if(district!==null){
+      const adjacent=r.spaces.filter(s=>s.turfs.includes(district));
+      intel.append(node('p','相邻站位　'+adjacent.map(s=>s.space+1).join('、')));
+    }
+    if(district==='park')intel.append(node('h3','中央公园'),node('p','只提供后场收益：存入一张现金。'));
+    else if(d.inspect?.kind)intel.append(node('b',title(d.inspect)),node('p',d.inspect.effect));
     else {
       const spot=r.spaces?.find(s=>s.space===d.inspect?.station);
       const turf=r.board.turfs.find(t=>t.id===(spot?.turfs.find(Number.isInteger) ?? d.inspect)) || r.board.turfs[0];
@@ -124,6 +144,7 @@ export function renderGame(parent,r,viewer,send,manage){
     for(const c of inCase?me.suitcase.filter(c=>c.kind==='money'):me.hand){
       const selected=d.cards.has(c.id);
       const b=button('',()=>{
+        if(['job','ally'].includes(c.kind) && !inTurn && r.phase!=='tribute'){inspectCard(c);return;}
         if(d.cards.has(c.id))d.cards.delete(c.id);else d.cards.add(c.id);
         if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused&&['job','ally'].includes(c.kind)&&r.phase==='familyBusiness'){
           d.mode=c.kind;d.fields={card:c.id};d.cards.delete(c.id);
@@ -131,9 +152,18 @@ export function renderGame(parent,r,viewer,send,manage){
         refresh();
       },'hand-tile '+c.kind);
       b.setAttribute('aria-pressed',String(selected || d.fields.card===c.id));b.title=c.effect||title(c);
-      b.append(node('small',name(c.kind)),icon(c.good||c.kind),node('strong',title(c)));strip.append(b);
+      b.append(node('small',name(c.kind)),icon(c.good||c.kind),node('strong',title(c)));
+      if(['job','ally'].includes(c.kind)){
+        const group=node('div','','hand-piece');
+        const info=button('牌面',()=>inspectCard(c),'read-card');
+        info.setAttribute('aria-label','查看'+title(c)+'牌面');
+        group.append(b,info);strip.append(group);
+      }else strip.append(b);
     }
     if(!strip.children.length)strip.append(node('small','空'));hand.append(strip);
+    if(inCase){
+      for(const c of me.hand.filter(c=>['job','ally'].includes(c.kind)))hand.append(button('查看'+title(c),()=>inspectCard(c),'read-card'));
+    }
     const menu=section('行动','menu'),details=section('行动详情','details');
     const alerts=node('p','','alert');alerts.role='alert';details.append(alerts);
     async function submit(cmd){

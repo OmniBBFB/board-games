@@ -51,3 +51,27 @@ export function payout(effects,supply,first=[]) {
   }
   return [...result].map(([k,n])=>k+(k.includes('现金')&&['入箱现金','现金'].includes(k)?' $':' ×')+n).join('，') || '无直接收益';
 }
+
+export function markFamily(element,room,id) {
+  const seat=room.players.findIndex(p=>p.id===id);
+  element.style.setProperty('--family',seat<0?'var(--neutral-piece)':'var(--seat-'+(seat+1)+')');
+  element.classList.add('family-mark');
+}
+
+export function allyEffect(card) {
+  const effects={
+    displace:'将警察局长放到一个街区，并将该街区一名可移动人物移至新的空位。',
+    removeEnemy:'将警察局长放到一个街区，移除该街区一名对手人物。',
+    removeAllEnemies:'将警察局长放到一个街区，移除该街区所有对手人物。',
+    backs:'将市长放在圆形站位，使用相邻商铺的后场收益。',
+    control:'将市长放在圆形站位，在一个相邻街区放置控制标记。',
+    backsAndControl:'将市长放在圆形站位，在一个相邻街区放置控制标记，并使用相邻商铺的后场收益。',
+    front:'将工会会长放入商铺，使用该商铺的前场收益',
+    bank1:'从公库将 $1 直接放入手提箱', chooseGood:'领取一张自选普通货物',
+    suitcase:'将一张手中现金放入手提箱',
+  };
+  const effect=effects[card.effect] || '从公库领取 '+name(card.effect);
+  if(card.repeat==='controlledTurfs')return '每控制一个街区，'+effect+'一次。';
+  if(card.repeat>1)return effect+'，共 '+card.repeat+' 次。';
+  return effect.endsWith('。')?effect:effect+'。';
+}

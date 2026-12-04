@@ -1,4 +1,4 @@
-import {area,node,button,icon,name} from './kit.js';
+import {area,node,button,icon,markFamily,name} from './kit.js';
 const towns=[[20,81],[78,77],[53,17],[83,35],[23,15],[40,43],[16,51]];
 const spots=[[37,12],[12,30],[30,28],[44,30],[56,32],[33,38],[62,44],[26,52],[75,53],[89,56],[30,60],[42,63],[14,66],[48,80]];
 const park=[36,21];
@@ -16,11 +16,41 @@ export function board(room,draft,choose,inspect,caption) {
   lines.setAttribute('aria-hidden','true');
   lines.classList.add('influence-lines');
   map.append(lines);
-  const parkLabel=node('span','中央公园','park-label');
+  const parkLabel=button('中央公园',()=>inspect('park'),'park-label');
   parkLabel.title='只提供后场收益，不参与地盘争夺';
   labels.set('park',parkLabel);pin(parkLabel,park);
-  function show(s){
+  const spaces=room.spaces || [];
+  const pins=new Map();
+  function connect(s,id){
+    const [x,y]=spots[s.space],[tx,ty]=id==='park'?park:towns[id-1];
+    const line=document.createElementNS(lines.namespaceURI,'line');
+    for(const [attr,v] of Object.entries({x1:x,y1:y,x2:tx,y2:ty}))line.setAttribute(attr,v);
+    line.style.stroke='var(--district-'+id+')';
+    lines.append(line);
+  }
+  function reset(){
     lines.replaceChildren();
+    for(const n of [...labels.values(),...pins.values()])n.classList.remove('in-range');
+  }
+  function showDistrict(id){
+    reset();
+    const adjacent=spaces.filter(s=>s.turfs.includes(id));
+    labels.get(id)?.classList.add('in-range');
+    for(const s of adjacent){pins.get(s.space)?.classList.add('in-range');connect(s,id);}
+    caption.hidden=false;
+    caption.textContent=numberedArea(id)+'　相邻站位 '+adjacent.map(s=>s.space+1).join('、');
+  }
+  function bindPreview(element,preview){
+    element.onpointerenter=element.onfocus=preview;
+    element.onpointerleave=element.onblur=restore;
+  }
+  function restore(){
+    if(draft.inspect==='park'||Number.isInteger(draft.inspect))showDistrict(draft.inspect);
+    else show(spaces.find(s=>s.space===(draft.inspect?.station ?? draft.space)));
+  }
+  bindPreview(parkLabel,()=>showDistrict('park'));
+  function show(s){
+    reset();
     const piece=s && pieces.find(p=>p.space===s.space);
     const enabled=s && (s.available || piece);
     for(const [id,n] of labels)n.classList.toggle('in-range',Boolean(enabled && s.turfs.includes(id)));
@@ -29,14 +59,7 @@ export function board(room,draft,choose,inspect,caption) {
     const prefix='站位 '+(s.space+1)+'　';
     caption.textContent=prefix+(enabled?(piece?who(piece)+' / ':'')+s.turfs.map(numberedArea).join('、'):'该站位本局停用');
     if(!enabled)return;
-    const [x,y]=spots[s.space];
-    for(const id of s.turfs){
-      const [tx,ty]=id==='park'?park:towns[id-1];
-      const line=document.createElementNS(lines.namespaceURI,'line');
-      for(const [attr,v] of Object.entries({x1:x,y1:y,x2:tx,y2:ty}))line.setAttribute(attr,v);
-      line.style.stroke='var(--district-'+id+')';
-      lines.append(line);
-    }
+    for(const id of s.turfs)connect(s,id);
   }
   for(const t of room.board.turfs){
     const town=node('section','','town');
@@ -49,33 +72,33 @@ export function board(room,draft,choose,inspect,caption) {
       const desc=area(t.id)+(i?' 新商铺':' 初始商铺')+' / 前场 '+def.front.map(name).join('、')+' / 后场 '+def.back.map(name).join('、')+(p?' / '+who(p):'');
       b.setAttribute('aria-label',desc);b.title=desc;
       for(const k of def.front)b.append(icon(k));
-      if(p)b.append(node('small',name(p.figure)));
+      if(p){markFamily(b,room,p.family);b.append(node('small',name(p.figure)));}
       b.classList.toggle('target',draft.space===id);
       shops.append(b);
     }
     const owner=t.control.at(-1);
     const badge=button(area(t.id),()=>inspect(t.id),'district');
     badge.prepend(node('b',String(t.id),'district-number'));
-    if(owner!=null)badge.append(node('small',room.players.find(p=>p.id===owner)?.nickname || '中立'));
+    bindPreview(badge,()=>showDistrict(t.id));
+    if(owner!=null){
+      const flag=node('small',room.players.find(p=>p.id===owner)?.nickname || '中立','owner');
+      markFamily(flag,room,owner);badge.append(flag);
+    }
     const police=pieces.find(p=>p.space===null && p.turfs.includes(t.id));
     if(police)badge.append(node('small',name(police.figure)));
     town.append(shops,badge);pin(town,towns[t.id-1]);
   }
-  const spaces=room.spaces || [];
-  const selected=spaces.find(s=>s.space===(draft.inspect?.station ?? draft.space));
+
   for(const s of spaces){
     const p=pieces.find(x=>x.space===s.space);
     const b=button(p?name(p.figure):String(s.space+1),()=>choose('spot',s.space),'station');
     b.title=(p?who(p):s.available?'空站位':'本局关闭')+' / '+s.turfs.map(numberedArea).join('、');
     b.setAttribute('aria-label','站位 '+(s.space+1)+' '+b.title);
-    if(s.available || p){
-      const stops=s.turfs.map((id,i)=>'var(--district-'+id+') '+(100*i/s.turfs.length)+'% '+(100*(i+1)/s.turfs.length)+'%');
-      b.style.setProperty('--rim','conic-gradient('+stops.join(',')+')');
-    }
-    b.onpointerenter=b.onfocus=()=>show(s);
-    b.onpointerleave=b.onblur=()=>show(selected);
+    pins.set(s.space,b);
+    bindPreview(b,()=>show(s));
+    if(p)markFamily(b,room,p.family);
     b.classList.toggle('closed',!s.available && !p);b.classList.toggle('target',draft.space===s.space);pin(b,spots[s.space]);
   }
-  show(selected);
+  restore();
   return wrap;
 }

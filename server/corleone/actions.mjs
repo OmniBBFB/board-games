@@ -328,6 +328,14 @@ export function businessView(state) {
       [id, ledger.rules.printedBusinesses.value[id] ?? state.businessDefinitions?.[id]])));
 }
 
+export function spaceView(state) {
+  return ledger.rules.familySpaces.value.map((turfs,space) => ({
+    space, turfs:[...turfs],
+    available:!state.board.placements.some(p=>p.space===space) &&
+      (state.board.playerCount>2 || !ledger.rules.threePlusSpaces.value.includes(space)),
+  }));
+}
+
 export function familyView(state, viewer) {
   const group = state.action?.groups[0];
   const id = group?.id ?? state.players[state.turn].id;
@@ -336,11 +344,7 @@ export function familyView(state, viewer) {
     firstPlayerId:state.players[state.first].id, publicJobs:state.publicJobs,
     allies:state.allies, revealedMoney:state.revealedMoney,
     businesses:businessView(state),
-    spaces:ledger.rules.familySpaces.value.map((turfs,space) => ({
-      space, turfs,
-      available:!state.board.placements.some(p => p.space === space) &&
-        (state.board.playerCount > 2 || !ledger.rules.threePlusSpaces.value.includes(space)),
-    })),
+    spaces:spaceView(state),
     mandatory:id === viewer && Boolean(group?.mandatory),
     players:state.players.map(p => ({
       id:p.id, reserve:p.reserve, handCount:p.hand.length, playedAllies:p.playedAllies,

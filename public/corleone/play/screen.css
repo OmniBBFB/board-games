@@ -13,7 +13,7 @@ button:disabled{opacity:.55;cursor:default}button.selected,button[aria-pressed=t
 .stage{grid-area:board;min-width:0;min-height:0;position:relative;padding:.3rem;background:#c7b799}.map-scroll{width:100%;height:100%;overflow:auto;border:3px double #825734}.map-print{position:relative;background:url('./new-york.webp') center/100% 100%;min-width:470px;min-height:305px}
 .town,.station{position:absolute;transform:translate(-50%,-50%)}.town{display:grid;justify-items:center}.stores{display:flex;gap:2px;padding:3px;border-radius:4px;background:var(--ivory);border:1px solid var(--gold);box-shadow:0 2px 2px #3d332946}
 .shop{display:flex;gap:2px;align-items:center;padding:1px 3px;font-size:clamp(14px,1.35vw,22px);min-height:1.25em;background:var(--white)}.shop small,.district small{display:block;font-size:10px}.district{background:var(--ivory);color:var(--ink);font-size:.8rem;font-weight:bold;line-height:1.1;padding:.16rem .6rem;border-radius:0 0 5px 5px;border-color:var(--gold)}
-.station{border-radius:50%;background:#514335;color:var(--white);border:2px solid var(--white);min-width:1.45rem;height:1.45rem;padding:0 .15rem;font-size:.74rem}.station:hover{color:var(--ink)}.station.closed{background:var(--ivory);color:var(--faint);border:1px dashed var(--faint)}.target{outline:3px solid var(--teal);z-index:1}.zoom{position:absolute;left:.75rem;top:.75rem;display:grid;gap:.18rem}.zoom button{min-width:1.8rem;font-weight:bold}
+.station{border-radius:50%;background:#514335;color:var(--white);border:2px solid var(--white);min-width:1.45rem;height:1.45rem;padding:0 .15rem;font-size:.74rem}.station:hover{color:var(--ink)}.station.closed{background:var(--ivory);color:var(--faint);border:1px dashed var(--faint)}.shop.target{outline:3px solid var(--teal);z-index:1}.zoom{position:absolute;left:.75rem;top:.75rem;display:grid;gap:.18rem}.zoom button{min-width:1.8rem;font-weight:bold}
 .ledger{grid-area:ledger;border-left:1px solid var(--edge);overflow:auto;min-width:0}.ledger section{padding:.75rem .9rem;border-bottom:1px solid var(--edge)}table{width:100%;border-collapse:collapse;text-align:right;font-variant-numeric:tabular-nums}td,th{padding:.35rem .18rem}th{font-size:.76rem;color:var(--faint)}td:first-child,th:first-child{text-align:left;overflow-wrap:anywhere}.mine{background:var(--ivory);font-weight:bold}
 .contracts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}.contract{padding:0;text-align:left;display:grid;align-content:start;overflow:hidden}.contract b{background:var(--gold);color:var(--white);padding:.25rem .4rem}.contract.blue b{background:#486978}.contract.green b{background:#466853}.contract.gray b{background:#605c64}.contract small,.contract strong{padding:.2rem .4rem;font-size:.78rem}.empty{padding:.5rem;color:var(--faint)}.allies p{display:inline-flex;align-items:center;gap:.3rem;margin-right:.6rem}.intel p{white-space:pre-line}
 .command-dock{grid-area:dock;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(7rem,.7fr) minmax(0,1fr);border-top:2px solid var(--edge);min-width:0}
@@ -29,12 +29,11 @@ button:disabled{opacity:.55;cursor:default}button.selected,button[aria-pressed=t
 }
 .station{
   width:clamp(2.1rem,2.45vw,2.6rem);height:clamp(2.1rem,2.45vw,2.6rem);
-  border:4px solid transparent;padding:0;border-radius:50%;font-size:.85rem;font-weight:bold;
-  --station-fill:linear-gradient(#41372e,#41372e) padding-box,var(--rim,linear-gradient(#a39988,#a39988)) border-box;
-  background:var(--station-fill);
-  box-shadow:0 0 0 1.5px var(--white),0 1px 4px #35271990
+  border:0;padding:0;border-radius:50%;font-size:.85rem;font-weight:bold;
+  background:var(--family,#41372e);
+  box-shadow:0 1px 4px #35271990
 }
-.station:hover,.station:focus-visible{background:var(--station-fill);color:var(--white);border-color:transparent;z-index:2}
+.station:hover,.station:focus-visible{background:var(--family,#41372e);color:var(--white);z-index:2}
 .station.closed{border:2px dashed var(--faint);background:var(--ivory);color:var(--faint)}
 .district-number{display:inline-grid;place-items:center;min-width:1.25em;margin-right:.3em;border-radius:2px;background:var(--district-color);color:var(--white);font-variant-numeric:tabular-nums}
 .park-label{position:absolute;transform:translate(-50%,-50%);font-size:.65rem;color:var(--white);background:var(--district-park);border-radius:3px;padding:.08rem .25rem}
@@ -42,3 +41,11 @@ button:disabled{opacity:.55;cursor:default}button.selected,button[aria-pressed=t
 .influence-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .influence-lines line{stroke-width:3.5px;vector-effect:non-scaling-stroke;stroke-dasharray:7 3;filter:drop-shadow(0 1px 1px white)}
 .influence-caption{position:absolute;bottom:.7rem;left:.7rem;right:auto;max-width:calc(100% - 1.4rem);padding:.2rem .5rem;background:var(--white);color:var(--ink);border:1px solid var(--edge);border-radius:4px;font-size:.78rem;pointer-events:none}
+:host{--seat-1:#9a3838;--seat-2:#295e95;--seat-3:#28674e;--seat-4:#724380;--seat-5:#865207;--neutral-piece:#615d56}
+.roster td.family-mark::before{content:"";display:inline-block;background:var(--family);width:.75em;height:.75em;border-radius:50%;margin-right:.35em}
+.shop.family-mark{box-shadow:inset 0 -4px var(--family)}.shop.family-mark small,.owner.family-mark{background:var(--family);color:white;padding:.1em .25em;border-radius:2px}
+.station.in-range,.station.target{text-decoration:underline;text-underline-offset:.15em}.station:focus-visible{outline:2px dashed var(--ink);outline-offset:2px}
+.allies button{display:inline-flex;gap:.3em;align-items:center;margin:.15em}
+.hand-piece{display:flex;flex-direction:column;flex:none;align-items:stretch}.hand-piece .hand-tile{flex:1}.read-card{font-size:.7rem;padding:.1em .35em}
+.card-sheet{color:var(--ink);background:var(--sheet);border:2px solid var(--gold);border-radius:6px;width:min(20rem,90%);padding:1.1rem;font:1rem/1.5 sans-serif}
+.card-sheet::backdrop{background:#24201875}.card-sheet h2{margin:.35em 0;font-size:1.25em}.card-sheet button{margin-top:.55em}

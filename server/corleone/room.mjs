@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {GameError} from '../game.mjs';
 import {components, missingComponents, startGame} from './setup.mjs';
-import {businessView, familyAction, familyView} from './actions.mjs';
+import {businessView, familyAction, familyView, spaceView} from './actions.mjs';
 import {settle, settlementView} from './settlement.mjs';
 import {nextAct} from './entracte.mjs';
 
@@ -86,7 +86,7 @@ export function project(state, viewer) {
     cash:counts(game.piles.money,'value'), goods:counts(game.piles.goods,'good'),
   };
   return {...base,...view,supply,publicJobs:structuredClone(game.publicJobs),
-    businesses:view.businesses ?? businessView(game),players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
+    spaces:view.spaces ?? spaceView(game),businesses:view.businesses ?? businessView(game),players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
 }
 
 export function preview() { throw new GameError('无额外预览',403); }
