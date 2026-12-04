@@ -1,14 +1,14 @@
-import {area,node,button,icon,markFamily,name} from './kit.js';
+import {area,node,button,icon,markFamily,name,pieceName} from './kit.js';
 const towns=[[20,81],[78,77],[53,17],[83,35],[23,15],[40,43],[16,51]];
 const spots=[[37,12],[12,30],[30,28],[44,30],[56,32],[33,38],[62,44],[26,52],[75,53],[89,56],[30,60],[42,63],[14,66],[48,80]];
 const park=[36,21];
 const numberedArea=id=>id==='park'?'中央公园（仅后场）':id+'号 '+area(id);
-export function board(room,draft,choose,inspect,caption) {
+export function board(room,draft,choose,inspect,caption,showGrid) {
   const wrap=node('div','','map-scroll'),map=node('div','','map-print');
   wrap.append(map);
   function pin(n,[x,y]){n.style.left=x+'%';n.style.top=y+'%';map.append(n);}
   const pieces=room.board.placements;
-  const who=p=>(room.players.find(x=>x.id===p.family)?.nickname || '中立')+' '+name(p.figure);
+  const who=p=>(room.players.find(x=>x.id===p.family)?.nickname || '中立')+' '+pieceName(p.figure);
   const labels=new Map();
   const lines=document.createElementNS('http://www.w3.org/2000/svg','svg');
   lines.setAttribute('viewBox','0 0 100 100');
@@ -16,17 +16,27 @@ export function board(room,draft,choose,inspect,caption) {
   lines.setAttribute('aria-hidden','true');
   lines.classList.add('influence-lines');
   map.append(lines);
+  // The base grid survives hover/focus previews. Occupied stations still
+  // belong to this game's network, while disabled two-player stations do not.
+  const network=lines.cloneNode(false);
+  network.classList.add('network');map.insertBefore(network,lines);
   const parkLabel=button('中央公园',()=>inspect('park'),'park-label');
   parkLabel.title='只提供后场收益，不参与地盘争夺';
   labels.set('park',parkLabel);pin(parkLabel,park);
   const spaces=room.spaces || [];
   const pins=new Map();
-  function connect(s,id){
+  function connect(s,id,layer=lines){
     const [x,y]=spots[s.space],[tx,ty]=id==='park'?park:towns[id-1];
     const line=document.createElementNS(lines.namespaceURI,'line');
     for(const [attr,v] of Object.entries({x1:x,y1:y,x2:tx,y2:ty}))line.setAttribute(attr,v);
     line.style.stroke='var(--district-'+id+')';
-    lines.append(line);
+    layer.append(line);
+  }
+  if(showGrid){
+    const occupied=new Set(pieces.map(p=>p.space));
+    for(const s of spaces){
+      if(s.available || occupied.has(s.space))for(const id of s.turfs)connect(s,id,network);
+    }
   }
   function reset(){
     lines.replaceChildren();
@@ -71,8 +81,9 @@ export function board(room,draft,choose,inspect,caption) {
       const b=button('',()=>choose('shop',id),'shop');
       const desc=area(t.id)+(i?' 新商铺':' 初始商铺')+' / 前场 '+def.front.map(name).join('、')+' / 后场 '+def.back.map(name).join('、')+(p?' / '+who(p):'');
       b.setAttribute('aria-label',desc);b.title=desc;
-      for(const k of def.front)b.append(icon(k));
-      if(p){markFamily(b,room,p.family);b.append(node('small',name(p.figure)));}
+      if(p){markFamily(b,room,p.family);b.append(icon(p.family==null?'ally':'thug'));}
+      else for(const k of def.front)b.append(icon(k));
+      b.classList.toggle('candidate',!p && draft.mode==='shop');
       b.classList.toggle('target',draft.space===id);
       shops.append(b);
     }
@@ -91,12 +102,13 @@ export function board(room,draft,choose,inspect,caption) {
 
   for(const s of spaces){
     const p=pieces.find(x=>x.space===s.space);
-    const b=button(p?name(p.figure):String(s.space+1),()=>choose('spot',s.space),'station');
+    const b=button(p?'':String(s.space+1),()=>choose('spot',s.space),'station');
     b.title=(p?who(p):s.available?'空站位':'本局关闭')+' / '+s.turfs.map(numberedArea).join('、');
     b.setAttribute('aria-label','站位 '+(s.space+1)+' '+b.title);
     pins.set(s.space,b);
     bindPreview(b,()=>show(s));
-    if(p)markFamily(b,room,p.family);
+    if(p){markFamily(b,room,p.family);b.append(icon(p.family==null?'ally':'family'));}
+    b.classList.toggle('candidate',s.available && draft.mode==='spot');
     b.classList.toggle('closed',!s.available && !p);b.classList.toggle('target',draft.space===s.space);pin(b,spots[s.space]);
   }
   restore();

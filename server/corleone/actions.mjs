@@ -11,7 +11,7 @@ function requireRule(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-function endAction(state) {
+export function endFamilyTurn(state) {
   delete state.action;
   for (let offset = 1; offset <= state.players.length; offset++) {
     const seat = (state.turn + offset) % state.players.length;
@@ -252,14 +252,18 @@ function resolveJob(state,player,icon,cmd) {
   }
 }
 
-function advance(state) {
+function advance(state, waitForConfirmation) {
   if (state.action.offeredJobs) return state;
   while (state.action.groups.length && !state.action.groups[0].icons.length) state.action.groups.shift();
   if (state.action.groups.length) return state;
-  return endAction(state);
+  if (waitForConfirmation) {
+    delete state.action;
+    return state;
+  }
+  return endFamilyTurn(state);
 }
 
-export function familyAction(game, actor, cmd, nextInt = randomInt) {
+export function familyAction(game, actor, cmd, nextInt = randomInt, {waitForConfirmation = false} = {}) {
   requireRule(game.phase === 'familyBusiness', '当前不在家族行动阶段');
   const state = structuredClone(game);
   const player = state.players.find(p => p.id === actor);
@@ -281,7 +285,7 @@ export function familyAction(game, actor, cmd, nextInt = randomInt) {
       group.icons.splice(index, 1);
       if (cmd.type === 'useIcon') useIcon(state, player, cmd.icon, cmd, nextInt);
     }
-    return advance(state);
+    return advance(state, waitForConfirmation);
   }
   requireRule(state.players[state.turn].id === actor && player.reserve.length, '当前不能行动');
   let groups;
@@ -319,7 +323,7 @@ export function familyAction(game, actor, cmd, nextInt = randomInt) {
     else groups.push(reward);
   } else throw new Error('未知家族行动');
   state.action = {groups};
-  return advance(state);
+  return advance(state, waitForConfirmation);
 }
 
 

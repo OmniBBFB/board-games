@@ -138,8 +138,32 @@ test('recorded room commands replay private job selection without leaking offers
   assert.deepEqual(restored,original);
   assert.equal(events.at(-1).payload.draws.length,2);
   assert.ok(!JSON.stringify(project(restored,'b')).includes('secret-'));
-  act('a',{type:'keepJob',card:project(restored,'a').offeredJobs[0].id});
-  assert.equal(project(replay(events),'a').players[0].hand.length,1);
+  const offers = project(restored,'a').offeredJobs.map(c => c.id);
+  act('a',{type:'undoStep'});
+  act('a',{type:'useIcon',icon:'job'});
+  assert.deepEqual(project(replay(events),'a').offeredJobs.map(c=>c.id),offers);
+  act('a',{type:'keepJob',card:offers[0]});
+  const ready = replay(events);
+  assert.equal(project(ready,'a').players[0].hand.length,1);
+  assert.equal(project(ready,'b').turn.canUndo,false);
+  assert.equal(project(ready,'b').turn.ready,true);
+  assert.throws(()=>decide(ready,'b',{type:'endTurn'}));
+  assert.throws(()=>decide(ready,'b',{type:'undoStep'}));
+  assert.throws(()=>decide(ready,'a',{type:'place',figure:'don',space:0}));
+  for(let i=0;i<3;i++)act('a',{type:'undoStep'});
+  assert.deepEqual(replay(events).game,game);
+  act('a',{type:'place',figure:'thug',space:'printed-1'});
+  act('a',{type:'useIcon',icon:'job'});
+  assert.deepEqual(project(replay(events),'a').offeredJobs.map(c=>c.id),offers);
+  act('a',{type:'keepJob',card:offers[1]});
+  act('a',{type:'endTurn'});
+  const committed = replay(events);
+  const observer = project(committed,'b');
+  assert.equal(observer.turn,null);
+  assert.equal(observer.actingPlayerId,'b');
+  assert.equal(observer.turnLog[0].steps.length,3);
+  assert.ok(!JSON.stringify(observer).includes('secret-'));
+  assert.throws(()=>decide(committed,'a',{type:'undoStep'}));
 });
 
 test('six additional base-game businesses visible on page 4 have front and back icons independent of quantity', async () => {
@@ -275,4 +299,38 @@ test('2–4 families finish all four acts using the six-tile configuration', asy
     assert.equal(s.act,4);
     assert.ok(s.winners.length);
   }
+});
+
+
+test('legacy automatic handoffs replay; a new final action waits for its owner after the controller responds', async () => {
+  const {decide,project,replay} = await import('../server/corleone/room.mjs');
+  const game = fixture();
+  game.players.forEach(p => { p.reserve=['thug']; });
+  game.board.turfs[0].control.push('a');
+  const events = [
+    {type:'RoomCreated',payload:{name:'旧牌桌',host:{id:'a'}}},
+    {type:'PlayerJoined',payload:{player:{id:'b'}}},
+    {type:'CorleoneStarted',payload:{game}},
+    {type:'CorleoneAction',payload:{actor:'a',command:{type:'place',figure:'thug',space:'printed-2'},draws:[]}},
+    {type:'CorleoneAction',payload:{actor:'a',command:{type:'skipIcon',icon:'bloodMoney'},draws:[]}},
+  ];
+  const act=(id,command)=>events.push(...decide(replay(events),id,command));
+  assert.equal(project(replay(events),'b').actingPlayerId,'b');
+  act('b',{type:'place',figure:'thug',space:'printed-1',controllerFirst:false});
+  act('b',{type:'skipIcon',icon:'job'});
+  assert.equal(project(replay(events),'a').actingPlayerId,'a');
+  act('a',{type:'useIcon',icon:'job'});
+  assert.equal(project(replay(events),'b').offeredJobs,undefined);
+  act('a',{type:'keepJob',card:'j1'});
+  const ready=replay(events);
+  assert.equal(ready.game.phase,'familyBusiness');
+  assert.equal(project(ready,'b').turn.owner,'b');
+  assert.throws(()=>decide(ready,'a',{type:'endTurn'}));
+  act('a',{type:'undoStep'});
+  assert.equal(project(replay(events),'a').offeredJobs.length,2);
+  act('a',{type:'keepJob',card:'j2'});
+  act('b',{type:'endTurn'});
+  const settled=replay(JSON.parse(JSON.stringify(events)));
+  assert.equal(settled.game.phase,'bid');
+  assert.equal(settled.turnLog[0].steps.at(-1).actor,'a');
 });

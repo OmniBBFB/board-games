@@ -1,7 +1,7 @@
-import {area,backs,button,name,node,payout,title} from './kit.js';
+import {area,backs,button,icon,name,pieceName,node,payout,title} from './kit.js';
 
 export function commands(ctx,menu,detail){
-  const {r,me,d,refresh,submit}=ctx;
+  const {r,me,d,refresh,submit,buttons}=ctx;
   const options=[],fields=d.fields;
   const nickname=id=>r.players.find(p=>p.id===id)?.nickname || '中立';
   const shops=r.board.turfs.flatMap(t=>t.businesses.map((id,i)=>[id,area(t.id)+(i?' 新商铺':' 初始商铺')]));
@@ -11,7 +11,13 @@ export function commands(ctx,menu,detail){
   const turfs=r.board.turfs.map(t=>[t.id,area(t.id)]);
   const markers=r.board.turfs.flatMap(t=>t.control.flatMap((id,index)=>id===me.id?[[{turf:t.id,index},area(t.id)+' 第 '+(index+1)+' 枚']]:[]));
   const cards=()=>[...d.cards];
-  const preview=(icons,prior=[])=>detail.append(node('p','预计可领　'+payout(icons,r.supply,prior),'estimate'));
+  function preview(icons,prior=[]){
+    detail.append(node('p','预计可领　'+payout(icons,r.supply,prior),'estimate'));
+    for(const k of new Set(icons)){
+      const chip=node('span','','gain');const n=icons.filter(v=>v===k).length;
+      chip.append(icon(k),name(k)+(n>1?' ×'+n:''));detail.append(chip);
+    }
+  }
   function field(key,label,choices){
     const holder=node('label',label),s=node('select');holder.append(s);detail.append(holder);
     const current=key==='space'?d.space:fields[key];
@@ -25,8 +31,12 @@ export function commands(ctx,menu,detail){
     return choices[index]?.[0];
   }
   function add(key,label,build){options.push({key,label,build});}
-  function confirm(label,payload){const b=button(label,()=>submit(payload()),'confirm');b.disabled=r.paused;detail.append(b);}
-  function ordered(){field('controllerFirst','前场领取顺序',[[false,'行动家族先'],[true,'控制家族先']]);}
+  function confirm(label,payload){const b=button(label,()=>submit(payload()),'confirm');b.disabled=r.paused;buttons.append(b);}
+  function ordered(always=false){
+    const controller=r.board.turfs.find(t=>t.businesses.includes(d.space))?.control.at(-1);
+    if(always || controller!=null && controller!==me.id)field('controllerFirst','前场领取顺序',[[false,'行动家族先'],[true,'控制家族先']]);
+    else fields.controllerFirst=false;
+  }
   function prior(space){
     const owner=r.board.turfs.find(t=>t.businesses.includes(space))?.control.at(-1);
     return fields.controllerFirst && owner!=null && owner!==me.id ? r.businesses[space].front : [];
@@ -35,7 +45,7 @@ export function commands(ctx,menu,detail){
     if(!entries.length)return;
     field(key,fallback,entries.map(x=>[x.id,title(x)]));
   }
-  function pieceOptions(list){return list.map(p=>[p.space,nickname(p.family)+' '+name(p.figure)+' / '+p.turfs.map(area).join('、')]);}
+  function pieceOptions(list){return list.map(p=>[p.space,nickname(p.family)+' '+pieceName(p.figure)+' / '+p.turfs.map(area).join('、')]);}
   function relocations(p){
     if(!p)return [];
     if(p.figure==='policeChief')return turfs;
@@ -66,21 +76,24 @@ export function commands(ctx,menu,detail){
           const p=list.find(p=>p.space===fields.target);
           const dest=relocations(p);
           if(k==='muscleIn'&&p)dest.push([p.space,'原位']);
-          field('destination','目的地',dest);ordered();
+          field('destination','目的地',dest);ordered(true);
         }
         confirm('执行'+name(k),()=>({type:'useIcon',icon:k,...fields,cards:cards(),targets:[fields.a,fields.b].filter(x=>x!=null)}));
         if(!r.mandatory)confirm('放弃此收益',()=>({type:'skipIcon',icon:k}));
       });
     }else{
-      if(me.reserve.includes('thug') && free.length)add('shop','派遣打手',()=>{
-        field('space','商铺前场',free);ordered();
+      add('shop','派遣打手',()=>{
+        field('space','商铺前场',[[undefined,'选择空商铺'],...free]);
+        if(d.space==null)return detail.append(node('p','点选空商铺，预览前场收益。'));
+        ordered();
         preview(r.businesses[d.space].front,prior(d.space));
         confirm('确认派遣打手',()=>({type:'place',figure:'thug',space:d.space,controllerFirst:fields.controllerFirst}));
       });
-      const family=[...new Set(me.reserve.filter(k=>k!=='thug'))];
-      if(family.length && spots.length)add('spot','派遣成员',()=>{
-        field('figure','家族成员',family.map(k=>[k,name(k)]));field('space','圆形站位',spots);
-        preview(backs(r,d.space));confirm('确认派遣成员',()=>({type:'place',figure:fields.figure,space:d.space}));
+      const family=me.reserve.filter(k=>k!=='thug');
+      add('spot','派遣成员',()=>{
+        field('space','圆形站位',[[undefined,'选择空站位'],...spots]);
+        if(d.space==null)return detail.append(node('p','点选空圆位，预览相邻后场收益。'));
+        preview(backs(r,d.space));confirm('确认派遣成员',()=>({type:'place',figure:family[0],space:d.space}));
       });
       const jobs=[...me.hand,...r.publicJobs].filter(c=>c?.kind==='job');
       if(jobs.length)add('job','完成任务',()=>{
@@ -118,9 +131,25 @@ export function commands(ctx,menu,detail){
   if(r.phase==='tribute'&&me.hand.length>r.handLimit)add('tribute','进贡',()=>{detail.append(node('p','从手牌选 '+(me.hand.length-r.handLimit)+' 张弃牌。'));confirm('确认进贡',()=>({type:'tribute',cards:cards()}));});
   if(r.phase==='pickAlly'&&r.picking===me.id)for(const c of r.allies)add(c.id,title(c),()=>confirm('收下盟友',()=>({type:'pickAlly',card:c.id})));
   if(r.phase==='turfWar'&&r.markerOwner===me.id)add('marker','地盘标记',()=>{markerField();confirm('确认标记',()=>({type:'controlMarker',replacement:fields.replacement}));});
-  const chosen=options.find(o=>o.key===d.mode);
-  for(const o of options)menu.append(button(o.label,()=>{d.inspect=null;d.mode=o.key;d.space=undefined;d.fields={};refresh();},chosen===o?'selected':''));
+  const choosingAction=r.phase==='familyBusiness' && myTurn && !r.icons && !r.offeredJobs;
+  if(choosingAction && !d.mode)d.mode=me.reserve.some(k=>k!=='thug') && spots.length?'spot':'shop';
+  const chosen=options.find(o=>o.key===d.mode) || (!choosingAction ? options[0] : null);
+  if(chosen && !d.mode)d.mode=chosen.key;
+  for(const o of options){
+    // Tasks and allies are prepared by reading the corresponding card.
+    if(choosingAction && !['shop','spot'].includes(o.key))continue;
+    const b=button(o.label,()=>{
+      d.cardInfo=null;d.inspect=null;d.mode=o.key;d.space=undefined;d.fields={};d.cards.clear();refresh();
+    },chosen===o?'selected':'');
+    if(choosingAction){
+      const thug=o.key==='shop';
+      b.disabled=r.paused || (thug ? !me.reserve.includes('thug') || !free.length : !me.reserve.some(f=>f!=='thug') || !spots.length);
+      b.replaceChildren(icon(thug?'thug':'family'),node('span',thug?'打手':'家族成员'),
+        node('b',String(me.reserve.filter(f=>(f==='thug')===thug).length)));
+    }
+    menu.append(b);
+  }
   if(!options.length)menu.append(node('p',r.phase==='finished'?'已结算':'等待其他家族'));
   if(chosen)chosen.build();
-  else detail.append(node('p',r.paused?'等待玩家重新连接':options.length?'选择一项行动，或点选地图上的商铺与站位。':'可以查看地图和公开牌。'));
+  else detail.append(node('p',r.paused?'等待玩家重新连接':options.length?'点选地图预览派遣收益，或从牌面准备任务与盟友行动。':'可以查看地图和公开牌。'));
 }

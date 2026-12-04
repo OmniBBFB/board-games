@@ -1,15 +1,20 @@
 import {randomInt} from 'node:crypto';
 import {GameError} from '../game.mjs';
 import {components, missingComponents, startGame} from './setup.mjs';
-import {businessView, familyAction, familyView, spaceView} from './actions.mjs';
+import {businessView, endFamilyTurn, familyAction, familyView, spaceView} from './actions.mjs';
 import {settle, settlementView} from './settlement.mjs';
+import {canUndo, describeStep} from './turn.mjs';
 import {nextAct} from './entracte.mjs';
 
-function applyMove(game, actor, command, nextInt) {
-  let next = game.phase === 'familyBusiness' ? familyAction(game,actor,command,nextInt)
-    : settle(game,actor,command);
-  if (next.phase === 'entracte') next = nextAct(next,nextInt);
-  return next;
+function runEvent(type, game, actor, command, nextInt) {
+  if (type === 'CorleoneStep') {
+    return familyAction(game,actor,command,nextInt,{waitForConfirmation:true});
+  }
+  let next;
+  if (type === 'CorleoneTurnEnded') next = endFamilyTurn(structuredClone(game));
+  else if (game.phase === 'familyBusiness') next = familyAction(game,actor,command,nextInt);
+  else next = settle(game,actor,command);
+  return next.phase === 'entracte' ? nextAct(next,nextInt) : next;
 }
 
 export function decide(state, actor, command, catalog = components) {
@@ -24,15 +29,29 @@ export function decide(state, actor, command, catalog = components) {
     } catch (e) { throw new GameError(e.message); }
   }
   if (state.status !== 'playing') throw new GameError('当前不在对局中');
+  const {game,draft} = state;
+  if (command.type === 'undoStep') {
+    if (!canUndo(state,actor)) throw new GameError('当前没有可撤回的行动');
+    return [{type:'CorleoneStepUndone',payload:{actor}}];
+  }
+  let type = 'CorleoneAction';
+  if (command.type === 'endTurn') {
+    if (actor !== draft?.owner || !draft.steps.length || game.action) throw new GameError('请先完成本次行动');
+    type = 'CorleoneTurnEnded';
+  } else if (game.phase === 'familyBusiness') {
+    if (draft?.steps.length && !game.action) throw new GameError('请先确认结束回合');
+    type = 'CorleoneStep';
+  }
   const draws = [];
   const nextInt = n => {
-    const value = randomInt(n);
+    const cursor = (draft?.cursor ?? 0) + draws.length;
+    const value = (type === 'CorleoneStep' ? draft?.random[cursor+'/'+n] : undefined) ?? randomInt(n);
     draws.push(value);
     return value;
   };
-  try { applyMove(state.game,actor,command,nextInt); }
+  try { runEvent(type,game,actor,command,nextInt); }
   catch (e) { throw new GameError(e.message); }
-  return [{type:'CorleoneAction',payload:{actor,command:structuredClone(command),draws}}];
+  return [{type,payload:{actor,command:structuredClone(command),draws}}];
 }
 
 export function replay(events) {
@@ -49,14 +68,37 @@ export function replay(events) {
         state.game = structuredClone(payload.game);
         state.status = 'playing';
         break;
+      case 'CorleoneStepUndone': {
+        const step = state.draft.steps.pop();
+        state.game = step.before;
+        state.draft.cursor = step.cursor;
+        break;
+      }
+      case 'CorleoneStep':
+      case 'CorleoneTurnEnded':
       case 'CorleoneAction': {
+        const before = state.game;
+        if (type === 'CorleoneStep' && !state.draft) {
+          state.draft = {owner:before.players[before.turn].id,steps:[],random:{},cursor:0};
+        }
+        const draft = state.draft;
         let index = 0;
-        state.game = applyMove(state.game,payload.actor,payload.command,n => {
+        state.game = runEvent(type,before,payload.actor,payload.command,n => {
           const value = payload.draws[index++];
           if (!Number.isInteger(value) || value < 0 || value >= n) throw new Error('随机记录无效');
+          if (type === 'CorleoneStep') draft.random[(draft.cursor+index-1)+'/'+n] = value;
           return value;
         });
         if (index !== payload.draws.length) throw new Error('随机记录数量不符');
+        if (type === 'CorleoneStep') {
+          const note = describeStep(before,state.game,payload.actor,payload.command);
+          draft.steps.push({before,cursor:draft.cursor,note});
+          draft.cursor += index;
+        }
+        if (type === 'CorleoneTurnEnded') {
+          (state.turnLog ??= []).push({act:before.act,owner:draft.owner,steps:draft.steps.map(s=>s.note)});
+          delete state.draft;
+        }
         if (state.game.phase === 'finished') state.status = 'finished';
         break;
       }
@@ -85,7 +127,12 @@ export function project(state, viewer) {
     allies:[1,2,3].map(act=>game.decks.allies?.[act]?.length ?? 0),
     cash:counts(game.piles.money,'value'), goods:counts(game.piles.goods,'good'),
   };
-  return {...base,...view,supply,publicJobs:structuredClone(game.publicJobs),
+  const draft = state.draft;
+  const turn = draft?.steps.length ? {
+    owner:draft.owner, ready:!game.action, canUndo:canUndo(state,viewer),
+    steps:draft.steps.map(s=>s.note),
+  } : null;
+  return {...base,...view,turn,turnLog:state.turnLog ?? [],supply,publicJobs:structuredClone(game.publicJobs),
     spaces:view.spaces ?? spaceView(game),businesses:view.businesses ?? businessView(game),players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
 }
 
