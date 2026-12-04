@@ -21,7 +21,7 @@ export function commands(ctx,menu,detail){
     s.selectedIndex=choices.length?index:-1;
     function assign(v){if(key==='space')d.space=v;else fields[key]=v;}
     assign(choices[index]?.[0]);
-    s.onchange=()=>{assign(choices[s.selectedIndex][0]);refresh();};
+    s.onchange=()=>{if(key==='space')d.inspect=null;assign(choices[s.selectedIndex][0]);refresh();};
     return choices[index]?.[0];
   }
   function add(key,label,build){options.push({key,label,build});}
@@ -119,7 +119,7 @@ export function commands(ctx,menu,detail){
   if(r.phase==='pickAlly'&&r.picking===me.id)for(const c of r.allies)add(c.id,title(c),()=>confirm('收下盟友',()=>({type:'pickAlly',card:c.id})));
   if(r.phase==='turfWar'&&r.markerOwner===me.id)add('marker','地盘标记',()=>{markerField();confirm('确认标记',()=>({type:'controlMarker',replacement:fields.replacement}));});
   const chosen=options.find(o=>o.key===d.mode);
-  for(const o of options)menu.append(button(o.label,()=>{d.mode=o.key;d.space=undefined;d.fields={};refresh();},chosen===o?'selected':''));
+  for(const o of options)menu.append(button(o.label,()=>{d.inspect=null;d.mode=o.key;d.space=undefined;d.fields={};refresh();},chosen===o?'selected':''));
   if(!options.length)menu.append(node('p',r.phase==='finished'?'已结算':'等待其他家族'));
   if(chosen)chosen.build();
   else detail.append(node('p',r.paused?'等待玩家重新连接':options.length?'选择一项行动，或点选地图上的商铺与站位。':'可以查看地图和公开牌。'));

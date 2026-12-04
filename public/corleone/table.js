@@ -53,8 +53,10 @@ export function renderGame(parent,r,viewer,send,manage){
     supply.append(node('h3','公共牌堆'));
     stock('job','任务',r.supply.jobs);stock('job','弃牌',r.supply.discardedJobs);
     r.supply.allies.forEach((n,i)=>stock('ally','第 '+(i+1)+' 幕',n));
-    const legend=node('p','方位商铺领取前场收益。圆形站位领取相邻商铺的后场收益。','hint');supply.append(legend);
+    const legend=node('p','圆位色环对应相邻街区的编号色。点选圆位可查看范围；中央公园只提供后场收益。','hint');supply.append(legend);
 
+    const nextTurf=r.act<4 && r.board.turfs.find(t=>t.businesses.length===1);
+    if(nextTurf)supply.append(node('h3','下一幕开业'),node('p',nextTurf.id+'号 '+area(nextTurf.id)),node('small','按街区编号，优先填最低编号的空铺位。'));
     const ledger=node('aside','','ledger');
     const roster=section('家族总览','roster'),table=node('table');
     const hdr=node('tr');for(const h of ['家族','手牌','待派','地盘'])hdr.append(node('th',h));table.append(hdr);
@@ -91,8 +93,9 @@ export function renderGame(parent,r,viewer,send,manage){
     const intel=section('地盘档案','intel');
     if(d.inspect?.kind)intel.append(node('b',title(d.inspect)),node('p',d.inspect.effect));
     else {
-      const turf=r.board.turfs.find(t=>t.id===d.inspect) || r.board.turfs[0];
-      intel.append(node('h3',area(turf.id)+' / '+turf.name),node('p',turf.control.length?'控制家族　'+who(turf.control.at(-1)):'尚无家族控制'));
+      const spot=r.spaces?.find(s=>s.space===d.inspect?.station);
+      const turf=r.board.turfs.find(t=>t.id===(spot?.turfs.find(Number.isInteger) ?? d.inspect)) || r.board.turfs[0];
+      intel.append(node('h3',turf.id+'号 '+area(turf.id)+' / '+turf.name),node('p',turf.control.length?'控制家族　'+who(turf.control.at(-1)):'尚无家族控制'));
       for(const id of turf.businesses){
         const def=r.businesses[id],p=r.board.placements.find(x=>x.space===id);
         intel.append(node('p','前场　'+def.front.map(name).join('、')+'\n后场　'+def.back.map(name).join('、')+(p?'\n占位　'+who(p.family)+' '+name(p.figure):'')));
@@ -140,6 +143,7 @@ export function renderGame(parent,r,viewer,send,manage){
     }
     commands({r,me,d,refresh,submit},menu,details);
     const stage=node('section','','stage');
+    const caption=node('div','','influence-caption');
     const surface=board(r,d,(kind,id)=>{
       if(kind==='shop')d.inspect=r.board.turfs.find(t=>t.businesses.includes(id)).id;
       if(inTurn&&!r.icons&&!r.offeredJobs&&!r.paused&&r.phase==='familyBusiness'){
@@ -147,15 +151,15 @@ export function renderGame(parent,r,viewer,send,manage){
           me.reserve.some(f=>f!=='thug')&&r.spaces.find(s=>s.space===id)?.available;
         if(free){d.mode=kind;d.fields={};d.space=id;}
       }
-      if(kind==='spot'){const s=r.spaces.find(s=>s.space===id);d.inspect=s.turfs.find(Number.isInteger);}
+      if(kind==='spot')d.inspect={station:id};
       refresh();
-    },id=>{d.inspect=id;refresh();});
+    },id=>{d.inspect=id;refresh();},caption);
     const zoom=node('div','','zoom');
     for(const [label,change] of [['+',.25],['−',-.25],['适配',0]]){
       const b=button(label,()=>{d.zoom=change?Math.min(2,Math.max(1,d.zoom+change)):1;refresh();});b.title=change>0?'放大地图':change<0?'缩小地图':'恢复地图比例';zoom.append(b);
     }
     surface.firstChild.style.width=surface.firstChild.style.height=d.zoom*100+'%';
-    stage.append(surface,zoom);
+    stage.append(surface,zoom,caption);
     const dock=node('div','','command-dock');dock.append(hand,menu,details);
     screen.append(head,supply,stage,ledger,dock);
     if(typeof focusIndex==='number' && focusIndex>=0) screen.querySelectorAll(controlSelector)[focusIndex]?.focus({preventScroll:true});

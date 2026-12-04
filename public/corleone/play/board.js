@@ -1,14 +1,47 @@
 import {area,node,button,icon,name} from './kit.js';
 const towns=[[20,81],[78,77],[53,17],[83,35],[23,15],[40,43],[16,51]];
 const spots=[[37,12],[12,30],[30,28],[44,30],[56,32],[33,38],[62,44],[26,52],[75,53],[89,56],[30,60],[42,63],[14,66],[48,80]];
-export function board(room,draft,choose,inspect) {
+const park=[36,21];
+const numberedArea=id=>id==='park'?'中央公园（仅后场）':id+'号 '+area(id);
+export function board(room,draft,choose,inspect,caption) {
   const wrap=node('div','','map-scroll'),map=node('div','','map-print');
   wrap.append(map);
   function pin(n,[x,y]){n.style.left=x+'%';n.style.top=y+'%';map.append(n);}
   const pieces=room.board.placements;
   const who=p=>(room.players.find(x=>x.id===p.family)?.nickname || '中立')+' '+name(p.figure);
+  const labels=new Map();
+  const lines=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  lines.setAttribute('viewBox','0 0 100 100');
+  lines.setAttribute('preserveAspectRatio','none');
+  lines.setAttribute('aria-hidden','true');
+  lines.classList.add('influence-lines');
+  map.append(lines);
+  const parkLabel=node('span','中央公园','park-label');
+  parkLabel.title='只提供后场收益，不参与地盘争夺';
+  labels.set('park',parkLabel);pin(parkLabel,park);
+  function show(s){
+    lines.replaceChildren();
+    const piece=s && pieces.find(p=>p.space===s.space);
+    const enabled=s && (s.available || piece);
+    for(const [id,n] of labels)n.classList.toggle('in-range',Boolean(enabled && s.turfs.includes(id)));
+    caption.hidden=!s;
+    if(!s)return;
+    const prefix='站位 '+(s.space+1)+'　';
+    caption.textContent=prefix+(enabled?(piece?who(piece)+' / ':'')+s.turfs.map(numberedArea).join('、'):'该站位本局停用');
+    if(!enabled)return;
+    const [x,y]=spots[s.space];
+    for(const id of s.turfs){
+      const [tx,ty]=id==='park'?park:towns[id-1];
+      const line=document.createElementNS(lines.namespaceURI,'line');
+      for(const [attr,v] of Object.entries({x1:x,y1:y,x2:tx,y2:ty}))line.setAttribute(attr,v);
+      line.style.stroke='var(--district-'+id+')';
+      lines.append(line);
+    }
+  }
   for(const t of room.board.turfs){
     const town=node('section','','town');
+    town.style.setProperty('--district-color','var(--district-'+t.id+')');
+    labels.set(t.id,town);
     const shops=node('div','','stores');
     for(const [i,id] of t.businesses.entries()){
       const def=room.businesses[id],p=pieces.find(x=>x.space===id);
@@ -22,17 +55,27 @@ export function board(room,draft,choose,inspect) {
     }
     const owner=t.control.at(-1);
     const badge=button(area(t.id),()=>inspect(t.id),'district');
+    badge.prepend(node('b',String(t.id),'district-number'));
     if(owner!=null)badge.append(node('small',room.players.find(p=>p.id===owner)?.nickname || '中立'));
     const police=pieces.find(p=>p.space===null && p.turfs.includes(t.id));
     if(police)badge.append(node('small',name(police.figure)));
     town.append(shops,badge);pin(town,towns[t.id-1]);
   }
-  for(const s of room.spaces || []){
+  const spaces=room.spaces || [];
+  const selected=spaces.find(s=>s.space===(draft.inspect?.station ?? draft.space));
+  for(const s of spaces){
     const p=pieces.find(x=>x.space===s.space);
     const b=button(p?name(p.figure):String(s.space+1),()=>choose('spot',s.space),'station');
-    b.title=(p?who(p):s.available?'空站位':'本局关闭')+' / '+s.turfs.map(area).join('、');
+    b.title=(p?who(p):s.available?'空站位':'本局关闭')+' / '+s.turfs.map(numberedArea).join('、');
     b.setAttribute('aria-label','站位 '+(s.space+1)+' '+b.title);
-    b.classList.toggle('closed',!s.available);b.classList.toggle('target',draft.space===s.space);pin(b,spots[s.space]);
+    if(s.available || p){
+      const stops=s.turfs.map((id,i)=>'var(--district-'+id+') '+(100*i/s.turfs.length)+'% '+(100*(i+1)/s.turfs.length)+'%');
+      b.style.setProperty('--rim','conic-gradient('+stops.join(',')+')');
+    }
+    b.onpointerenter=b.onfocus=()=>show(s);
+    b.onpointerleave=b.onblur=()=>show(selected);
+    b.classList.toggle('closed',!s.available && !p);b.classList.toggle('target',draft.space===s.space);pin(b,spots[s.space]);
   }
+  show(selected);
   return wrap;
 }

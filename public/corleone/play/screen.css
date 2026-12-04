@@ -23,3 +23,22 @@ button:disabled{opacity:.55;cursor:default}button.selected,button[aria-pressed=t
 @media(max-width:900px){.empire-screen{grid-template-columns:100px minmax(0,1fr) 220px;font-size:13px}.command-dock{grid-template-columns:1fr .7fr 1fr}}
 @media(max-width:700px){.empire-screen{display:grid;overflow:auto;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-rows:auto 47vh auto auto;grid-template-areas:"header header" "board board" "dock dock" "supply ledger";align-content:start}.play-head{flex-wrap:wrap;gap:.35rem .6rem;padding:.45rem}.wordmark{font-size:1rem}.command-dock{grid-template-columns:1fr 1.5fr}.hand{grid-column:1/-1}.command-dock section{overflow:visible}.card-row{overflow:auto}.supply,.ledger{overflow:visible}.ledger section{padding:.55rem}.map-print{min-width:530px}.hint{font-size:.74rem}}
 .reserve span:not(.symbol){display:inline-flex;align-items:center;margin:0 .7rem .3rem 0;gap:.25rem}.room-settings{padding:.75rem .9rem;border-bottom:1px solid var(--edge)}.room-settings summary{cursor:pointer;color:var(--faint)}.room-settings button{margin:.2rem}
+:host{
+  --district-1:#a94332;--district-2:#365e9a;--district-3:#824c84;--district-4:#397369;
+  --district-5:#9a671d;--district-6:#52637d;--district-7:#7a502e;--district-park:#607a39
+}
+.station{
+  width:clamp(2.1rem,2.45vw,2.6rem);height:clamp(2.1rem,2.45vw,2.6rem);
+  border:4px solid transparent;padding:0;border-radius:50%;font-size:.85rem;font-weight:bold;
+  --station-fill:linear-gradient(#41372e,#41372e) padding-box,var(--rim,linear-gradient(#a39988,#a39988)) border-box;
+  background:var(--station-fill);
+  box-shadow:0 0 0 1.5px var(--white),0 1px 4px #35271990
+}
+.station:hover,.station:focus-visible{background:var(--station-fill);color:var(--white);border-color:transparent;z-index:2}
+.station.closed{border:2px dashed var(--faint);background:var(--ivory);color:var(--faint)}
+.district-number{display:inline-grid;place-items:center;min-width:1.25em;margin-right:.3em;border-radius:2px;background:var(--district-color);color:var(--white);font-variant-numeric:tabular-nums}
+.park-label{position:absolute;transform:translate(-50%,-50%);font-size:.65rem;color:var(--white);background:var(--district-park);border-radius:3px;padding:.08rem .25rem}
+.in-range .district,.park-label.in-range{outline:3px solid var(--district-color,var(--district-park));box-shadow:0 0 0 5px var(--white)}
+.influence-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.influence-lines line{stroke-width:3.5px;vector-effect:non-scaling-stroke;stroke-dasharray:7 3;filter:drop-shadow(0 1px 1px white)}
+.influence-caption{position:absolute;bottom:.7rem;left:.7rem;right:auto;max-width:calc(100% - 1.4rem);padding:.2rem .5rem;background:var(--white);color:var(--ink);border:1px solid var(--edge);border-radius:4px;font-size:.78rem;pointer-events:none}
