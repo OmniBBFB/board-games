@@ -6,13 +6,13 @@ import {settle, settlementView} from './settlement.mjs';
 import {canUndo, describeStep} from './turn.mjs';
 import {nextAct} from './entracte.mjs';
 
-function runEvent(type, game, actor, command, nextInt) {
+function runEvent(type, game, actor, command, nextInt, automaticControlIncome = false) {
   if (type === 'CorleoneStep') {
-    return familyAction(game,actor,command,nextInt,{waitForConfirmation:true});
+    return familyAction(game,actor,command,nextInt,{waitForConfirmation:true,automaticControlIncome});
   }
   let next;
   if (type === 'CorleoneTurnEnded') next = endFamilyTurn(structuredClone(game));
-  else if (game.phase === 'familyBusiness') next = familyAction(game,actor,command,nextInt);
+  else if (game.phase === 'familyBusiness') next = familyAction(game,actor,command,nextInt,{automaticControlIncome:false});
   else next = settle(game,actor,command);
   return next.phase === 'entracte' ? nextAct(next,nextInt) : next;
 }
@@ -49,9 +49,11 @@ export function decide(state, actor, command, catalog = components) {
     draws.push(value);
     return value;
   };
-  try { runEvent(type,game,actor,command,nextInt); }
+  // Old steps recorded separate commands for control income.
+  const incomeRule = type === 'CorleoneStep' ? {automaticControlIncome:true} : {};
+  try { runEvent(type,game,actor,command,nextInt,incomeRule.automaticControlIncome); }
   catch (e) { throw new GameError(e.message); }
-  return [{type,payload:{actor,command:structuredClone(command),draws}}];
+  return [{type,payload:{actor,command:structuredClone(command),draws,...incomeRule}}];
 }
 
 export function replay(events) {
@@ -88,7 +90,7 @@ export function replay(events) {
           if (!Number.isInteger(value) || value < 0 || value >= n) throw new Error('随机记录无效');
           if (type === 'CorleoneStep') draft.random[(draft.cursor+index-1)+'/'+n] = value;
           return value;
-        });
+        }, payload.automaticControlIncome);
         if (index !== payload.draws.length) throw new Error('随机记录数量不符');
         if (type === 'CorleoneStep') {
           const note = describeStep(before,state.game,payload.actor,payload.command);

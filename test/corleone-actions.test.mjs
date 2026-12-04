@@ -302,6 +302,60 @@ test('2–4 families finish all four acts using the six-tile configuration', asy
 });
 
 
+test('only the controller receives fixed goods automatically, at the order chosen by the acting family', async () => {
+  const {decide,project,replay} = await import('../server/corleone/room.mjs');
+  const game = fixture();
+  game.board.turfs[1].control.push('b');
+  game.piles.goods.push(...['one','two'].map(id=>({kind:'good',good:'bloodMoney',id})));
+  const events = [
+    {type:'RoomCreated',payload:{name:'收益',host:{id:'a'}}},
+    {type:'PlayerJoined',payload:{player:{id:'b'}}},
+    {type:'CorleoneStarted',payload:{game}},
+  ];
+  const act = (id,command) => events.push(...decide(replay(events),id,command));
+  const placement = {type:'place',figure:'thug',space:'printed-2'};
+  assert.throws(()=>decide(replay(events),'a',placement), /领取收益的先后/);
+  act('a',{...placement,controllerFirst:false});
+  const placed = replay(events);
+  assert.deepEqual(project(placed,'a').icons,['bloodMoney']);
+  assert.deepEqual(placed.game.players.map(p=>p.hand.length),[0,0]);
+  act('a',{type:'useIcon',icon:'bloodMoney'});
+  const settled = replay(JSON.parse(JSON.stringify(events)));
+  assert.equal(project(settled,'a').turn.ready,true);
+  assert.deepEqual(settled.game.players.map(p=>p.hand.map(c=>c.id)),[['one'],['two']]);
+  assert.deepEqual(project(settled,'b').turn.steps.at(-1).otherIncome,
+    [{id:'b',gained:['bloodMoney'],deposited:[]}]);
+  act('a',{type:'undoStep'});
+  assert.deepEqual(replay(events).game,placed.game);
+  act('a',{type:'undoStep'});
+  act('a',{...placement,controllerFirst:true});
+  const controllerFirst = replay(events);
+  assert.deepEqual(controllerFirst.game.players.map(p=>p.hand.map(c=>c.id)),[[],['one']]);
+  assert.deepEqual(project(controllerFirst,'a').icons,['bloodMoney']);
+
+  const legacy = events.slice(0,3);
+  legacy.push({type:'CorleoneStep',payload:{actor:'a',command:{...placement,controllerFirst:false},draws:[]}});
+  legacy.push({type:'CorleoneStep',payload:{actor:'a',command:{type:'useIcon',icon:'bloodMoney'},draws:[]}});
+  assert.deepEqual(project(replay(legacy),'b').icons,['bloodMoney']);
+});
+
+test('the controller takes the first-player marker and cash without a separate action', () => {
+  const game = fixture();
+  game.board.turfs[2].control.push('b');
+  game.piles.money.push(money('one',1),money('two',1));
+  for (const controllerFirst of [true,false]) {
+    let s = familyAction(game,'a',{type:'place',figure:'thug',space:'printed-3',controllerFirst});
+    assert.equal(familyView(s,'a').firstPlayerId,controllerFirst?'b':'a');
+    assert.deepEqual(familyView(s,'a').icons,['first','money1']);
+    assert.equal(s.players[1].hand.length,controllerFirst?1:0);
+    s = familyAction(s,'a',{type:'useIcon',icon:'first'});
+    s = familyAction(s,'a',{type:'useIcon',icon:'money1'});
+    assert.equal(familyView(s,'a').firstPlayerId,controllerFirst?'a':'b');
+    assert.deepEqual(s.players.map(p=>p.hand.length),[1,1]);
+    assert.equal(s.action,undefined);
+  }
+});
+
 test('legacy automatic handoffs replay; a new final action waits for its owner after the controller responds', async () => {
   const {decide,project,replay} = await import('../server/corleone/room.mjs');
   const game = fixture();

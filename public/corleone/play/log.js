@@ -14,10 +14,17 @@ function describe(step, room) {
   else if(type==='playAlly')lines.push('使用「'+name(step.cardType)+'」');
   else if(type==='keepJob')lines.push('保留一张任务牌');
   else if(type==='skipIcon')lines.push('放弃'+name(icon));
-  else if(type==='useIcon' && !step.gained?.length && !step.deposited?.length)lines.push(name(icon));
+  else if(type==='useIcon' && !step.gained?.length && !step.deposited?.length &&
+    (icon!=='first' || step.firstPlayerId==null))lines.push(name(icon));
   for(const [verb,cards] of [['支出',step.spent],['获得',step.gained],['入箱',step.deposited]]){
     if(cards?.length)lines.push(verb+cards.map(name).join('、'));
   }
+  for(const {id,gained,deposited} of step.otherIncome || []){
+    const family=room.players.find(p=>p.id===id).nickname;
+    if(gained.length)lines.push(family+'获得'+gained.map(name).join('、'));
+    if(deposited.length)lines.push(family+'入箱'+deposited.map(name).join('、'));
+  }
+  if(step.firstPlayerId!=null)lines.push(room.players.find(p=>p.id===step.firstPlayerId).nickname+'取得先手');
   for(const piece of step.removed||[])lines.push('移除'+location(room,piece.space)+'的'+pieceName(piece.figure));
   return lines.join('，');
 }

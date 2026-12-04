@@ -29,6 +29,19 @@ export function describeStep(before, after, actor, command) {
     step.deposited = step.spent;
     delete step.spent;
   }
+  const otherIncome = [];
+  const additions = (old, next) => next.filter(c => !old.some(previous => previous.id === c.id)).map(publicKind);
+  for (const previous of before.players.filter(p => p.id !== actor)) {
+    const next = after.players.find(p => p.id === previous.id);
+    const gained = additions(previous.hand, next.hand);
+    const deposited = additions(previous.suitcase, next.suitcase.filter(c => c.kind === 'money'));
+    if (gained.length || deposited.length) otherIncome.push({id:next.id,gained,deposited});
+  }
+  if (otherIncome.length) step.otherIncome = otherIncome;
+  const firstPlayerId = after.players[after.first].id;
+  if (firstPlayerId !== actor && (before.first !== after.first || type === 'useIcon' && icon === 'first')) {
+    step.firstPlayerId = firstPlayerId;
+  }
   return step;
 }
 

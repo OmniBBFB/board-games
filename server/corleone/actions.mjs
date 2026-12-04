@@ -7,6 +7,9 @@ import ledger from './rules.json' with {type: 'json'};
 import jobs from './components/jobs.json' with {type:'json'};
 import allies from './components/allies.json' with {type:'json'};
 
+const cashIcons = ['money1','money2','money3','money5'];
+const goodIcons = ['gun','booze','bloodMoney','narcotics'];
+
 function requireRule(ok, message) {
   if (!ok) throw new Error(message);
 }
@@ -79,9 +82,9 @@ function useIcon(state, player, icon, cmd, nextInt) {
     const drawn = [drawJob(state, nextInt), drawJob(state, nextInt)].filter(Boolean);
     if (drawn.length === 2) state.action.offeredJobs = drawn;
     else player.hand.push(...drawn);
-  } else if (['money1','money2','money3','money5'].includes(icon)) {
+  } else if (cashIcons.includes(icon)) {
     money(state, player, Number(icon.at(-1)));
-  } else if (['gun','booze','bloodMoney','narcotics'].includes(icon)) {
+  } else if (goodIcons.includes(icon)) {
     collectGood(state, player, icon);
   } else if (['exchange1','exchange2','exchange3','exchangeGoods'].includes(icon)) {
     const goods = icon === 'exchangeGoods';
@@ -108,7 +111,7 @@ function shopGroups(state, player, side, shops, controllerFirst) {
     const controller = turf.control.at(-1);
     if (controller != null && controller !== player.id) {
       requireRule(typeof controllerFirst === 'boolean', '请选择控制家族领取收益的先后');
-      const tribute = {id:controller, icons:[...icons]};
+      const tribute = {id:controller, icons:[...icons], controlIncome:true};
       if (controllerFirst) groups.unshift(tribute);
       else groups.push(tribute);
     }
@@ -252,10 +255,35 @@ function resolveJob(state,player,icon,cmd) {
   }
 }
 
-function advance(state, waitForConfirmation) {
+function fixedControlIcons(state, icons) {
+  // An exchange can spend a newly received card or replenish a shared pile.
+  const canExchange = icons.some(icon => icon.startsWith('exchange'));
+  const canBank = icons.includes('suitcase') || icons.includes('bank1');
+  const canChooseGood = icons.includes('chooseGood');
+  return icons.filter(icon => {
+    if (icon === 'first') return true;
+    if (canExchange) return false;
+    if (icon === 'job') return state.decks.jobs.length + state.piles.jobDiscard.length < 2;
+    if (icon === 'bank1') return !icons.some(next => cashIcons.includes(next));
+    if (cashIcons.includes(icon)) return !canBank;
+    return goodIcons.includes(icon) && (!canChooseGood || icon === 'narcotics');
+  });
+}
+
+function advance(state, nextInt, waitForConfirmation, automaticControlIncome) {
   if (state.action.offeredJobs) return state;
-  while (state.action.groups.length && !state.action.groups[0].icons.length) state.action.groups.shift();
-  if (state.action.groups.length) return state;
+  while (state.action.groups.length) {
+    const group = state.action.groups[0];
+    if (automaticControlIncome && group.controlIncome) {
+      const player = state.players.find(p => p.id === group.id);
+      for (const icon of fixedControlIcons(state, group.icons)) {
+        group.icons.splice(group.icons.indexOf(icon), 1);
+        useIcon(state, player, icon, {}, nextInt);
+      }
+    }
+    if (group.icons.length) return state;
+    state.action.groups.shift();
+  }
   if (waitForConfirmation) {
     delete state.action;
     return state;
@@ -263,7 +291,8 @@ function advance(state, waitForConfirmation) {
   return endFamilyTurn(state);
 }
 
-export function familyAction(game, actor, cmd, nextInt = randomInt, {waitForConfirmation = false} = {}) {
+export function familyAction(game, actor, cmd, nextInt = randomInt,
+  {waitForConfirmation = false, automaticControlIncome = true} = {}) {
   requireRule(game.phase === 'familyBusiness', '当前不在家族行动阶段');
   const state = structuredClone(game);
   const player = state.players.find(p => p.id === actor);
@@ -285,7 +314,7 @@ export function familyAction(game, actor, cmd, nextInt = randomInt, {waitForConf
       group.icons.splice(index, 1);
       if (cmd.type === 'useIcon') useIcon(state, player, cmd.icon, cmd, nextInt);
     }
-    return advance(state, waitForConfirmation);
+    return advance(state, nextInt, waitForConfirmation, automaticControlIncome);
   }
   requireRule(state.players[state.turn].id === actor && player.reserve.length, '当前不能行动');
   let groups;
@@ -323,7 +352,7 @@ export function familyAction(game, actor, cmd, nextInt = randomInt, {waitForConf
     else groups.push(reward);
   } else throw new Error('未知家族行动');
   state.action = {groups};
-  return advance(state, waitForConfirmation);
+  return advance(state, nextInt, waitForConfirmation, automaticControlIncome);
 }
 
 
