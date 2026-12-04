@@ -58,6 +58,22 @@ export function paymentSummary({choices,missing}){
   if(choices.length===1)return '自动支付　'+choices[0].label;
   return '有 '+choices.length+' 种支付组合，请选择一种。';
 }
+
+export function cardMapTargets(room,player,draft){
+  if(draft.mode==='job'){
+    const card=[...player.hand,...room.publicJobs].find(c=>c?.id===draft.fields.card);
+    if(card?.type==='shakedown')return {kind:'shop',spaces:room.board.turfs.flatMap(t=>t.businesses),turfs:[]};
+  }
+  if(draft.mode==='ally'){
+    const card=player.hand.find(c=>c.id===draft.fields.card);
+    if(card?.type==='mayor'){
+      const spots=room.spaces.filter(s=>s.available);
+      const adjacent=spots.find(s=>s.space===draft.space)?.turfs || [];
+      return {kind:'spot',spaces:spots.map(s=>s.space),turfs:card.effect==='backs'?[]:adjacent.filter(Number.isInteger)};
+    }
+  }
+  return null;
+}
 function pointName(room,position,isChief){
   if(isChief)return area(position);
   if(typeof position==='number')return (position+1)+' 号站位';

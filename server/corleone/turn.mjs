@@ -18,9 +18,22 @@ export function describeStep(before, after, actor, command) {
   if (after.river?.length > (before.river?.length ?? 0)) {
     step.removed = after.river.slice(before.river?.length ?? 0).map(p=>({figure:p.figure,space:p.space}));
   }
-  // Opponents exchanging hidden cards retain the privacy of the original rules.
-  if (['offerDiscard','pickDiscard','giveCash'].includes(icon)) return step;
   const publicKind = c => c.kind === 'money' ? 'money'+c.value : c.kind === 'good' ? c.good : c.kind;
+  // A private transfer can finish a job and pay its public bounty in the same step.
+  if (['offerDiscard','pickDiscard','giveCash'].includes(icon)) {
+    const reward = before.action.groups.find(g => g.jobReward);
+    if (reward && !after.action?.groups.some(g => g.jobReward)) {
+      const oldHand = before.players.find(p => p.id === reward.id).hand;
+      const newHand = after.players.find(p => p.id === reward.id).hand;
+      const gained = newHand.filter(c => c.kind === 'money' && !oldHand.some(old => old.id === c.id)
+        && !(icon === 'giveCash' && command.cards.includes(c.id))).map(publicKind);
+      if (gained.length) {
+        if (actor === reward.id) step.gained = gained;
+        else step.otherIncome = [{id:reward.id,gained,deposited:[]}];
+      }
+    }
+    return step;
+  }
   step.gained = hand.filter(c => !player.hand.some(old => old.id === c.id)).map(publicKind);
   const played = type === 'completeJob' || type === 'playAlly' ? command.card : null;
   step.spent = player.hand.filter(c => c.id !== played && !hand.some(next => next.id === c.id)).map(publicKind);

@@ -1,5 +1,5 @@
 import {movementPlan,jobPayment,paymentSummary} from './interaction.js';
-import {area,backs,button,icon,name,pieceName,node,payout,title} from './kit.js';
+import {area,backs,button,icon,jobColors,name,pieceName,node,payout,title} from './kit.js';
 
 export function commands(ctx,menu,detail){
   const {r,me,d,refresh,submit,buttons}=ctx;
@@ -12,8 +12,8 @@ export function commands(ctx,menu,detail){
   const turfs=r.board.turfs.map(t=>[t.id,area(t.id)]);
   const markers=r.board.turfs.flatMap(t=>t.control.flatMap((id,index)=>id===me.id?[[{turf:t.id,index},area(t.id)+' 第 '+(index+1)+' 枚']]:[]));
   const cards=()=>[...d.cards];
-  function preview(icons,prior=[]){
-    detail.append(node('p','预计可领　'+payout(icons,r.supply,prior),'estimate'));
+  function preview(icons,other=[],otherAt=0){
+    detail.append(node('p','预计可领　'+payout(icons,r.supply,other,otherAt),'estimate'));
     for(const k of new Set(icons)){
       const chip=node('span','','gain');const n=icons.filter(v=>v===k).length;
       chip.append(icon(k),name(k)+(n>1?' ×'+n:''));detail.append(chip);
@@ -37,6 +37,8 @@ export function commands(ctx,menu,detail){
       if(key==='card'){
         delete d.paymentChoice;
         delete fields.turf;
+        delete fields.rewardCount;
+        d.space=undefined;
       }
       if(key==='space')d.inspect=null;
       assign(choices[s.selectedIndex][0]);
@@ -76,8 +78,7 @@ export function commands(ctx,menu,detail){
         const selected=fields.keep===c.id;
         const b=button('',()=>{fields.keep=c.id;refresh();},'offer');
         b.setAttribute('aria-pressed',String(selected));
-        const colors={green:'绿色',blue:'蓝色',gray:'灰色',yellow:'黄色'};
-        b.append(node('strong',title(c)),node('small',(colors[c.color]||c.color)+'任务'),node('span','费用　'+c.cost.map(name).join('、')),node('span','收益　'+c.moneyCards.map(v=>'$'+v).join(' + ')),node('p',c.effect));
+        b.append(node('strong',title(c)),node('small',(jobColors[c.color]||c.color)+'任务'),node('span','费用　'+c.cost.map(name).join('、')),node('span','收益　'+c.moneyCards.map(v=>'$'+v).join(' + ')),node('p',c.effect));
         detail.append(b);
       }
       menu.append(node('p','从两张任务中保留一张'));
@@ -128,9 +129,24 @@ export function commands(ctx,menu,detail){
             pick.setAttribute('aria-pressed',String(option===selected));detail.append(pick);
           }
         }
-        if(c.type==='shakedown'){field('space','勒索目标',shops);ordered();}
+        let front=[],controller;
+        if(c.type==='shakedown'){
+          field('space','勒索目标',shops);ordered();
+          detail.append(node('p','可直接点选地图上的商铺，包括已有打手的商铺。','move-instruction'));
+          front=r.businesses[d.space].front;
+          controller=r.board.turfs.find(t=>t.businesses.includes(d.space)).control.at(-1);
+        }
+        const amounts=c.moneyCards;
+        const choices=Array.from({length:amounts.length},(_,i)=>{
+          const count=amounts.length-i, bills=amounts.slice(0,count).map(v=>'$'+v).join(' + ');
+          return [count,(i===0?'全部领取':'只领 '+count+' 张')+'（'+bills+'）'];
+        });
+        const count=field('rewardCount','领取赏金',[...choices,[0,'跳过赏金']]);
         field('rewardFirst','赏金顺序',[[true,'先拿赏金'],[false,'先用能力']]);
-        preview([...c.moneyCards.map(v=>'money'+v),...(c.type==='shakedown'?r.businesses[d.space].front:[])]);
+        const cash=amounts.slice(0,count).map(v=>'money'+v);
+        const other=controller!=null && controller!==me.id?front:[];
+        const otherAt=(fields.rewardFirst?cash.length:0)+(fields.controllerFirst?0:front.length);
+        preview(fields.rewardFirst?[...cash,...front]:[...front,...cash],other,otherAt);
         confirm('确认支付并执行',()=>({type:'completeJob',...fields,controllerFirst:!!fields.controllerFirst,space:d.space,cards:selected.ids}),Boolean(selected));
       });
       const allies=me.hand.filter(c=>c.kind==='ally');
@@ -142,6 +158,8 @@ export function commands(ctx,menu,detail){
           if(d.space!=null){effects=Array(c.repeat).fill(r.businesses[d.space].front).flat();earlier=prior(d.space);}
         }else if(c.type==='mayor'){
           field('space','圆形站位',spots);const s=r.spaces.find(s=>s.space===d.space);
+          valid=Boolean(s);
+          detail.append(node('p',c.effect==='backs'?'可直接点选地图上的空站位。':'可在地图上点选空站位，再点相邻街区放置控制标记。','move-instruction'));
           if(c.effect!=='backs'){field('turf','控制相邻地盘',turfs.filter(([id])=>s?.turfs.includes(id)));if(markers.length>=9)markerField();}
           if(c.effect!=='control')effects=backs(r,d.space);
         }else if(c.type==='policeChief'){

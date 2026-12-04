@@ -5,14 +5,16 @@ import {businessView, endFamilyTurn, familyAction, familyView, spaceView} from '
 import {settle, settlementView} from './settlement.mjs';
 import {canUndo, describeStep} from './turn.mjs';
 import {nextAct} from './entracte.mjs';
+import {turfDominance} from '../corleone.mjs';
+import ledger from './rules.json' with {type:'json'};
 
-function runEvent(type, game, actor, command, nextInt, automaticControlIncome = false) {
+function runEvent(type, game, actor, command, nextInt, {automaticControlIncome = false, automaticJobReward = false} = {}) {
   if (type === 'CorleoneStep') {
-    return familyAction(game,actor,command,nextInt,{waitForConfirmation:true,automaticControlIncome});
+    return familyAction(game,actor,command,nextInt,{waitForConfirmation:true,automaticControlIncome,automaticJobReward});
   }
   let next;
   if (type === 'CorleoneTurnEnded') next = endFamilyTurn(structuredClone(game));
-  else if (game.phase === 'familyBusiness') next = familyAction(game,actor,command,nextInt,{automaticControlIncome:false});
+  else if (game.phase === 'familyBusiness') next = familyAction(game,actor,command,nextInt,{automaticControlIncome:false,automaticJobReward:false});
   else next = settle(game,actor,command);
   return next.phase === 'entracte' ? nextAct(next,nextInt) : next;
 }
@@ -49,9 +51,10 @@ export function decide(state, actor, command, catalog = components) {
     draws.push(value);
     return value;
   };
-  // Old steps recorded separate commands for control income.
+  // Old events recorded each income claim as a separate command.
   const incomeRule = type === 'CorleoneStep' ? {automaticControlIncome:true} : {};
-  try { runEvent(type,game,actor,command,nextInt,incomeRule.automaticControlIncome); }
+  if (type === 'CorleoneStep' && command.type === 'completeJob') incomeRule.automaticJobReward = true;
+  try { runEvent(type,game,actor,command,nextInt,incomeRule); }
   catch (e) { throw new GameError(e.message); }
   return [{type,payload:{actor,command:structuredClone(command),draws,...incomeRule}}];
 }
@@ -90,7 +93,7 @@ export function replay(events) {
           if (!Number.isInteger(value) || value < 0 || value >= n) throw new Error('随机记录无效');
           if (type === 'CorleoneStep') draft.random[(draft.cursor+index-1)+'/'+n] = value;
           return value;
-        }, payload.automaticControlIncome);
+        }, payload);
         if (index !== payload.draws.length) throw new Error('随机记录数量不符');
         if (type === 'CorleoneStep') {
           const note = describeStep(before,state.game,payload.actor,payload.command);
@@ -134,7 +137,9 @@ export function project(state, viewer) {
     owner:draft.owner, ready:!game.action, canUndo:canUndo(state,viewer),
     steps:draft.steps.map(s=>s.note),
   } : null;
+  for (const turf of view.board.turfs) turf.dominance = turfDominance(turf.control);
   return {...base,...view,turn,turnLog:state.turnLog ?? [],supply,publicJobs:structuredClone(game.publicJobs),
+    bonusPerAward:ledger.rules.endgame.value.bonus,
     spaces:view.spaces ?? spaceView(game),businesses:view.businesses ?? businessView(game),players:view.players.map((p,i)=>({...p,nickname:state.players[i].nickname}))};
 }
 

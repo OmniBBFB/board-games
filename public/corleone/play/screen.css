@@ -79,3 +79,6 @@ button,a,summary{cursor:pointer}button:hover:enabled{border-color:var(--green)}b
 .chief-district[aria-pressed=true]{outline:3px solid #b96723}
 .payment-choice{margin:0 .3rem .3rem 0}
 .payment-choice[aria-pressed=true]{outline:2px solid var(--green);outline-offset:-2px;font-weight:700}
+.score-family{border-top:1px solid var(--line);padding:.4rem 0;font-size:.85rem;overflow-wrap:anywhere}
+.score-total{display:flex;justify-content:space-between;gap:.5rem;color:var(--green);font-size:1rem}
+.detail-body details{margin:.3rem 0}.detail-body summary{color:var(--green)}

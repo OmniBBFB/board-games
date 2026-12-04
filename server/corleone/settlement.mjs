@@ -1,5 +1,5 @@
 // GDF001 pp. 19–23. Each physical card has a unique id; seats are clockwise.
-import {actRules, resolveTurfWar} from '../corleone.mjs';
+import {actRules, resolveTurfWar, turfDominance} from '../corleone.mjs';
 import ledger from './rules.json' with {type: 'json'};
 
 function requireRule(condition, message) {
@@ -22,24 +22,26 @@ function discard(state, card) {
 function scoreGame(state) {
   const scores = state.players.map(({id, suitcase}) => ({
     id, cash: suitcase.reduce((n, card) => n + (card.kind === 'money' ? card.value : 0), 0),
-    turfs: 0, colors: 0,
+    turfIds: [], jobColors: [],
   }));
-  for (const {control} of state.board.turfs) {
-    if (!control.length) continue;
-    const counts = new Map();
-    for (const id of control) counts.set(id, (counts.get(id) || 0) + 1);
-    const highest = Math.max(...counts.values());
-    const winner = control.findLast(id => counts.get(id) === highest);
-    scores.find(row => row.id === winner).turfs++;
+  for (const {id,control} of state.board.turfs) {
+    const {leader} = turfDominance(control);
+    if (leader != null) scores.find(row => row.id === leader).turfIds.push(id);
   }
   const {colors, bonus} = ledger.rules.endgame.value;
   for (const color of colors) {
     const counts = state.players.map(({suitcase}) =>
       suitcase.filter(card => card.kind === 'job' && card.color === color).length);
     const highest = Math.max(...counts);
-    counts.forEach((n, i) => { if (n > 0 && n === highest) scores[i].colors++; });
+    counts.forEach((n, i) => {
+      if (n > 0 && n === highest) scores[i].jobColors.push({color,count:n});
+    });
   }
-  for (const row of scores) row.total = row.cash + bonus * (row.turfs + row.colors);
+  for (const row of scores) {
+    row.turfs = row.turfIds.length;
+    row.colors = row.jobColors.length;
+    row.total = row.cash + bonus * (row.turfs + row.colors);
+  }
   scores.sort((a, b) => b.total - a.total || b.turfs - a.turfs);
   state.scores = scores;
   state.winners = scores.filter(s => s.total === scores[0].total && s.turfs === scores[0].turfs)
@@ -70,7 +72,7 @@ function startTribute(state) {
 
 function advanceWars(state) {
   while (state.turf <= state.board.turfs.length) {
-    const result = resolveTurfWar(state.board, state.turf);
+    const result = resolveTurfWar(state.board, state.turf, undefined, state.act);
     if (result.needsMarkerChoice != null) {
       state.markerOwner = result.needsMarkerChoice;
       return;
@@ -115,7 +117,7 @@ export function settle(game, playerId, action) {
     case 'controlMarker':
       requireRule(state.phase === 'turfWar' && state.markerOwner === playerId, '当前不能移动标记');
       requireRule(action.replacement !== undefined, '请选择标记或放弃');
-      resolveTurfWar(state.board, state.turf, action.replacement);
+      resolveTurfWar(state.board, state.turf, action.replacement, state.act);
       state.turf++;
       delete state.markerOwner;
       advanceWars(state);

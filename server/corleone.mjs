@@ -86,6 +86,14 @@ export function turfWarWinner(board, turfId) {
   return ranking[0][0];
 }
 
+// GDF001 p. 23. On equal counts, the higher marker of the tied families wins.
+export function turfDominance(control) {
+  const counts = new Map();
+  for (const id of control) counts.set(id, (counts.get(id) || 0) + 1);
+  const highest = Math.max(0, ...counts.values());
+  return {leader:control.findLast(id => counts.get(id) === highest) ?? null, counts:Object.fromEntries(counts)};
+}
+
 // GDF001 p. 16, illustrated Shakedown card. Deck multiplicity still unverified.
 export const shakedown = rules.shakedown.value;
 
@@ -103,18 +111,19 @@ export function matchesJobCost(cost, payment) {
 
 // Resolve in numeric order. When the ninth marker is already on the board,
 // keep this turf pending until the winner chooses a marker to move or declines.
-export function resolveTurfWar(board, turfId, replacement) {
+export function resolveTurfWar(board, turfId, replacement, act) {
   const turf = board.turfs.find(turf => turf.id === turfId);
   if (!turf) throw new Error('街区无效');
   const winner = turfWarWinner(board, turfId);
   if (winner === null) return {placed: false};
-  return addControl(board, turfId, winner, replacement);
+  return addControl(board, turfId, winner, replacement, act, 'turfWar');
 }
 
-export function addControl(board, turfId, winner, replacement) {
+export function addControl(board, turfId, winner, replacement, act, reason) {
   const turf = board.turfs.find(t => t.id === turfId);
   if (!turf) throw new Error('街区无效');
   const onBoard = board.turfs.flatMap(turf => turf.control).filter(owner => owner === winner).length;
+  const change = {family:winner, act, reason, to:turfId};
   if (onBoard >= rules.markerSupply.value) {
     if (replacement === undefined) return {needsMarkerChoice: winner};
     if (replacement === null) return {placed: false};
@@ -123,7 +132,9 @@ export function addControl(board, turfId, winner, replacement) {
       throw new Error('只能移动自己的控制标记');
     }
     source.control.splice(replacement.index, 1);
+    change.from = source.id;
   }
   turf.control.push(winner);
+  if (act != null) (board.controlHistory ??= []).push(change);
   return {placed: true, winner};
 }

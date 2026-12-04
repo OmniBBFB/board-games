@@ -3,7 +3,7 @@ const towns=[[20,81],[78,77],[53,17],[83,35],[23,15],[40,43],[16,51]];
 const spots=[[37,12],[12,30],[30,28],[44,30],[56,32],[33,38],[62,44],[26,52],[75,53],[89,56],[30,60],[42,63],[14,66],[48,80]];
 const park=[36,21];
 const numberedArea=id=>id==='park'?'中央公园（仅后场）':id+'号 '+area(id);
-export function board(room,draft,choose,inspect,caption,showGrid,movement) {
+export function board(room,draft,choose,inspect,caption,showGrid,movement,cardTargets) {
   const wrap=node('div','','map-scroll'),map=node('div','','map-print');
   wrap.append(map);
   function pin(n,[x,y]){n.style.left=x+'%';n.style.top=y+'%';map.append(n);}
@@ -21,7 +21,7 @@ export function board(room,draft,choose,inspect,caption,showGrid,movement) {
   const network=lines.cloneNode(false);
   network.classList.add('network');map.insertBefore(network,lines);
   const parkLabel=button('中央公园',()=>inspect('park'),'park-label');
-  parkLabel.disabled=Boolean(movement?.chief);
+  parkLabel.disabled=Boolean(movement?.chief || cardTargets?.turfs.length);
   parkLabel.title='只提供后场收益，不参与地盘争夺';
   labels.set('park',parkLabel);pin(parkLabel,park);
   const spaces=room.spaces || [];
@@ -47,6 +47,17 @@ export function board(room,draft,choose,inspect,caption,showGrid,movement) {
     if(source && movement.piece?.space===space)b.classList.add('move-selected');
     if(destination && draft.fields.destination===space)b.classList.add('move-selected');
     b.disabled=!source&&!destination;
+  }
+  function markCardTarget(b,kind,id){
+    if(!cardTargets)return;
+    const district=kind==='district';
+    if(district && !cardTargets.turfs.length)return;
+    const legal=district?cardTargets.turfs.includes(id):cardTargets.kind===kind && cardTargets.spaces.includes(id);
+    const selected=legal && (district?draft.fields.turf:draft.space)===id;
+    b.disabled=!legal;
+    b.classList.toggle('move-destination',legal);
+    b.classList.toggle('move-selected',selected);
+    if(legal)b.setAttribute('aria-pressed',String(selected));
   }
   function reset(){
     lines.replaceChildren();
@@ -95,11 +106,12 @@ export function board(room,draft,choose,inspect,caption,showGrid,movement) {
       else for(const k of def.front)b.append(icon(k));
       b.classList.toggle('candidate',!p && draft.mode==='shop');
       b.classList.toggle('target',draft.space===id);
-      markMove(b,id,Boolean(p));shops.append(b);
+      markMove(b,id,Boolean(p));markCardTarget(b,'shop',id);shops.append(b);
     }
     const owner=t.control.at(-1);
     const badge=button(area(t.id),()=>inspect(t.id),'district');
     badge.prepend(node('b',String(t.id),'district-number'));
+    markCardTarget(badge,'district',t.id);
     if(movement?.chief){
       badge.classList.add('chief-district');
       const selected=draft.fields.turf===t.id;
@@ -135,6 +147,7 @@ export function board(room,draft,choose,inspect,caption,showGrid,movement) {
     b.classList.toggle('closed',!s.available && !p);
     b.classList.toggle('target',draft.space===s.space);
     markMove(b,s.space,Boolean(p));
+    markCardTarget(b,'spot',s.space);
     if(!active.includes(s))b.disabled=true;
     pin(b,spots[s.space]);
   }

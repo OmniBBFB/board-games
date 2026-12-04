@@ -133,7 +133,7 @@ function applyAlly(state, player, ally, cmd) {
     if (ally.effect !== 'backs') {
       const mayor = board.placements.find(p => p.figure === 'mayor');
       requireRule(mayor.turfs.includes(cmd.turf),'选择市长相邻的地盘');
-      const result = addControl(board,cmd.turf,player.id,cmd.replacement);
+      const result = addControl(board,cmd.turf,player.id,cmd.replacement,state.act,'mayor');
       requireRule(result.needsMarkerChoice == null,'请选择自己的控制标记');
     }
     return ally.effect === 'control' ? [] : shopGroups(state,player,'back',spot.businesses);
@@ -222,7 +222,7 @@ function resolveJob(state,player,icon,cmd) {
     player.suitcase.push(...cash);
     state.revealedMoney = {playerId:player.id,values:cash.map(c=>c.value)};
   } else if (icon === 'intimidation') {
-    const result = addControl(board,cmd.turf,player.id,cmd.replacement);
+    const result = addControl(board,cmd.turf,player.id,cmd.replacement,state.act,'intimidation');
     requireRule(result.needsMarkerChoice == null,'请选择标记或放弃');
   } else if (icon === 'muscledOut' || icon === 'muscleIn') {
     const reuse = icon === 'muscleIn';
@@ -274,7 +274,10 @@ function advance(state, nextInt, waitForConfirmation, automaticControlIncome) {
   if (state.action.offeredJobs) return state;
   while (state.action.groups.length) {
     const group = state.action.groups[0];
-    if (automaticControlIncome && group.controlIncome) {
+    if (group.jobReward) {
+      const player = state.players.find(p => p.id === group.id);
+      for (const icon of group.icons.splice(0)) useIcon(state, player, icon, {}, nextInt);
+    } else if (automaticControlIncome && group.controlIncome) {
       const player = state.players.find(p => p.id === group.id);
       for (const icon of fixedControlIcons(state, group.icons)) {
         group.icons.splice(group.icons.indexOf(icon), 1);
@@ -292,7 +295,7 @@ function advance(state, nextInt, waitForConfirmation, automaticControlIncome) {
 }
 
 export function familyAction(game, actor, cmd, nextInt = randomInt,
-  {waitForConfirmation = false, automaticControlIncome = true} = {}) {
+  {waitForConfirmation = false, automaticControlIncome = true, automaticJobReward = true} = {}) {
   requireRule(game.phase === 'familyBusiness', '当前不在家族行动阶段');
   const state = structuredClone(game);
   const player = state.players.find(p => p.id === actor);
@@ -347,7 +350,10 @@ export function familyAction(game, actor, cmd, nextInt = randomInt,
     player.suitcase.push(job);
     groups = job.type==='shakedown' ? shopGroups(state, player, 'front', [cmd.space], cmd.controllerFirst)
       : [{id:actor,icons:[job.type],mandatory:true}];
-    const reward = {id:actor, icons:definition.moneyCards.map(v => 'money'+v), mandatory:true};
+    const count = cmd.rewardCount === undefined ? definition.moneyCards.length : cmd.rewardCount;
+    requireRule(Number.isInteger(count) && count >= 0 && count <= definition.moneyCards.length, '赏金张数无效');
+    const reward = {id:actor, icons:definition.moneyCards.slice(0,count).map(v => 'money'+v), mandatory:true};
+    if (automaticJobReward) reward.jobReward = true;
     if (cmd.rewardFirst) groups.unshift(reward);
     else groups.push(reward);
   } else throw new Error('未知家族行动');

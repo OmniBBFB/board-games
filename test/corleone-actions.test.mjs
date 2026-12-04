@@ -4,6 +4,7 @@ import {createBoard} from '../server/corleone.mjs';
 import {familyAction, familyView} from '../server/corleone/actions.mjs';
 import {settle} from '../server/corleone/settlement.mjs';
 import {nextAct} from '../server/corleone/entracte.mjs';
+import {describeStep} from '../server/corleone/turn.mjs';
 
 const money = (id,value) => ({id,kind:'money',value});
 const job = id => ({id,kind:'job',type:'shakedown',color:'blue'});
@@ -48,8 +49,8 @@ test('Shakedown pays exact goods, leaves the public slot empty, and can bank the
   s.piles.money.push(money('lower',3));
   s = familyAction(s,'a',{type:'completeJob',card:'public',cards:['booze','gun','narcotics'],
     space:'printed-7',rewardFirst:true});
-  assert.throws(() => familyAction(s,'a',{type:'skipIcon',icon:'money5'}));
-  s = familyAction(s,'a',{type:'useIcon',icon:'money5'});
+  assert.deepEqual(familyView(s,'a').icons,['suitcase']);
+  assert.deepEqual(s.players[0].hand,[money('lower',3)]);
   s = familyAction(s,'a',{type:'useIcon',icon:'suitcase',cards:['lower']});
   assert.equal(s.publicJobs[0],null);
   assert.deepEqual(s.players[0].suitcase.map(c=>c.id),['public','lower']);
@@ -244,25 +245,69 @@ test('each printed job can resolve its payment, effect, responses and exact mone
     if (def.type==='cantRefuse') {
       assert.throws(()=>familyAction(s,'a',{type:'useIcon',icon:'offerDiscard',cards:['discard']}));
       s=familyAction(s,'b',{type:'useIcon',icon:'offerDiscard',cards:['discard']});
-      s=familyAction(s,'a',{type:'useIcon',icon:'pickDiscard',pick:'discard'});
+      const before=s, pick={type:'useIcon',icon:'pickDiscard',pick:'discard'};
+      s=familyAction(s,'a',pick);
+      assert.deepEqual(describeStep(before,s,'a',pick).gained,['money3']);
       assert.ok(s.players[0].suitcase.some(c=>c.id==='discard'));
     } else if (def.type==='extortion') {
-      s=familyAction(s,'b',{type:'useIcon',icon:'giveCash',cards:['stolen']});
+      const before=s, give={type:'useIcon',icon:'giveCash',cards:['stolen']};
+      s=familyAction(s,'b',give);
+      assert.deepEqual(describeStep(before,s,'b',give).otherIncome,[{id:'a',gained:['money3','money3'],deposited:[]}]);
       assert.ok(s.players[0].hand.some(c=>c.id==='stolen'));
     } else if (def.type==='backroomDeal') assert.ok(s.players[0].suitcase.some(c=>c.id==='bank'));
     else if (def.type==='intimidation') assert.deepEqual(s.board.turfs[1].control,['a']);
     else if (def.type==='muscledOut') assert.ok(s.board.placements.some(p=>p.space==='printed-7'));
     else if (def.type==='muscleIn') {
       assert.ok(s.board.placements.some(p=>p.family==='a' && p.space===5));
-      while (!s.action.groups[0].mandatory) {
+      while (s.action) {
         s=familyAction(s,'a',{type:'skipIcon',icon:s.action.groups[0].icons[0]});
       }
     } else assert.equal(s.river.length,1);
-    for (const val of def.moneyCards) s=familyAction(s,'a',{type:'useIcon',icon:'money'+val});
+    assert.deepEqual(s.players[0].hand.filter(c=>c.id.startsWith('reward')).map(c=>c.value),def.moneyCards);
     assert.ok(s.players[0].suitcase.some(c=>c.id==='job'));
     assert.equal(s.turn,1);
     assert.equal(s.piles.money.length,0);
   }
+});
+
+test('job reward selection is validated and paid only at its chosen point, including legacy replay and undo', async () => {
+  const {decide,project,replay}=await import('../server/corleone/room.mjs');
+  const game=fixture();
+  game.publicJobs[0]={id:'deal',kind:'job',type:'backroomDeal',color:'yellow'};
+  const goods=['x','y'].map(id=>({kind:'good',good:'booze',id}));
+  game.players[0].hand=goods;
+  game.piles.money=[money('two',2),money('one',1)];
+  const start=[
+    {type:'RoomCreated',payload:{name:'赏金',host:{id:'a'}}},
+    {type:'PlayerJoined',payload:{player:{id:'b'}}},
+    {type:'CorleoneStarted',payload:{game}},
+  ];
+  const cmd={type:'completeJob',card:'deal',cards:['x','y'],rewardFirst:true};
+  for(const rewardCount of [-1,3,0.5,null,'1']){
+    assert.throws(()=>decide(replay(start),'a',{...cmd,rewardCount}),/赏金张数/);
+  }
+  for(const rewardCount of [0,1,2]){
+    for(const rewardFirst of [true,false]){
+      const events=[...start];
+      const act=command=>events.push(...decide(replay(events),'a',command));
+      act({...cmd,rewardCount,rewardFirst});
+      const afterPayment=replay(events);
+      const bills=game.piles.money.slice(0,rewardCount);
+      assert.deepEqual(afterPayment.game.players[0].hand,rewardFirst?bills:[]);
+      assert.deepEqual(project(afterPayment,'a').icons,['backroomDeal']);
+      act({type:'useIcon',icon:'backroomDeal',cards:[]});
+      const result=replay(JSON.parse(JSON.stringify(events)));
+      assert.deepEqual(result.game.players[0].hand,bills);
+      assert.equal(project(result,'a').turn.ready,true);
+      act({type:'undoStep'});
+      assert.deepEqual(replay(events).game,afterPayment.game);
+    }
+  }
+  const oldStep=command=>({type:'CorleoneStep',payload:{actor:'a',command,draws:[],automaticControlIncome:true}});
+  const old=[...start,oldStep(cmd)];
+  assert.deepEqual(project(replay(old),'a').icons,['money2','money2']);
+  old.push(oldStep({type:'useIcon',icon:'money2'}),oldStep({type:'useIcon',icon:'money2'}));
+  assert.deepEqual(project(replay(old),'a').icons,['backroomDeal']);
 });
 
 test('2–4 families finish all four acts using the six-tile configuration', async () => {

@@ -61,6 +61,9 @@ test('final tribute skips bribery, routes discards and scores tied stacks and jo
   state = settle(state,'a',{type:'tribute',cards:['uncompleted']});
   assert.equal(state.phase,'finished');
   assert.deepEqual(state.scores.map(({id,total}) => [id,total]), [['a',15],['b',15],['c',2]]);
+  assert.deepEqual(settlementView(state,'b').scores.map(({cash,turfIds,jobColors}) => [cash,turfIds,jobColors]), [
+    [5,[1],[{color:'green',count:1}]], [10,[],[{color:'green',count:1}]], [2,[],[]],
+  ]);
   assert.deepEqual(state.winners,['a']);
   assert.deepEqual(state.piles.jobDiscard, [job('uncompleted','blue')]);
   assert.deepEqual(state.piles.removed,[ally('old')]);
@@ -78,6 +81,7 @@ test('a full control supply pauses settlement at the correct turf and resumes on
   assert.equal(state.phase,'bid');
   assert.equal(state.board.turfs[0].control.length,8);
   assert.deepEqual(state.board.turfs[1].control,['a']);
+  assert.deepEqual(state.board.controlHistory,[{family:'a',to:2,from:1,act:1,reason:'turfWar'}]);
   assert.throws(() => settle(state,'a',{type:'controlMarker',replacement:null}));
 });
 

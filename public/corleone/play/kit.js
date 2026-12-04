@@ -37,13 +37,15 @@ export function icon(k) {
 }
 export const areas=['','华尔街','布鲁克林','上东区','皇后区','上西区','中城','切尔西'];
 export const area=id=>areas[id] || '中央公园';
+export const jobColors={green:'绿色',blue:'蓝色',gray:'灰色',yellow:'黄色'};
 export function backs(room,space) {
   return room.spaces?.find(s=>s.space===space)?.turfs.flatMap(t=>t==='park'?['suitcase']:room.board.turfs.find(x=>x.id===t).businesses.flatMap(b=>room.businesses[b].back)) || [];
 }
-export function payout(effects,supply,first=[]) {
+export function payout(effects,supply,other=[],otherAt=0) {
   const cash={...supply.cash},goods={...supply.goods},result=new Map();
   let jobs=supply.jobs+supply.discardedJobs;
-  for(const [i,e] of [...first,...effects].entries()) {
+  const sequence=[...effects.slice(0,otherAt),...other,...effects.slice(otherAt)];
+  for(const [i,e] of sequence.entries()) {
     let key=name(e),n=1;
     if(/^money[1235]$/.test(e)||e==='bank1'){
       n=[5,3,2,1].find(v=>v<=Number(e.at(-1))&&cash[v]>0) || 0;
@@ -52,7 +54,7 @@ export function payout(effects,supply,first=[]) {
     }else if(['booze','bloodMoney','gun','narcotics'].includes(e)){
       n=goods[e]>0?1:0;if(n)goods[e]--;
     }else if(e==='job'){n=jobs>0?1:0;if(n)jobs--;}
-    if(i>=first.length && n)result.set(key,(result.get(key)||0)+n);
+    if((i<otherAt || i>=otherAt+other.length) && n)result.set(key,(result.get(key)||0)+n);
   }
   return [...result].map(([k,n])=>k+(k.includes('现金')&&['入箱现金','现金'].includes(k)?' $':' ×')+n).join('，') || '无直接收益';
 }

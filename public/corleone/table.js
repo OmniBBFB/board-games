@@ -1,9 +1,10 @@
-import {hasAction,movementPlan,pickPlan,jobPayment,paymentSummary} from './play/interaction.js';
+import {cardMapTargets,hasAction,movementPlan,pickPlan,jobPayment,paymentSummary} from './play/interaction.js';
 import {allyEffect,area,button,icon,markFamily,name,node,title} from './play/kit.js';
 import {commands} from './play/actions.js';
 import {board} from './play/board.js';
 import {installWorkSheet} from './play/work-sheet.js';
 import {showLog} from './play/log.js';
+import {showScores,showTurfControl} from './play/scoring.js';
 
 let screen, workSheet, previous, draft, lastView, gridRoom, showGrid=false;
 
@@ -130,7 +131,9 @@ export function renderGame(parent,r,viewer,send,manage){
       try{await send({type:'deleteRoom'});}catch(error){feedback.textContent=error.message;}
     }));
     ledger.append(settings);
-    if(r.scores?.length){const scores=section('最终结算','scores');scores.append(node('strong','获胜家族　'+r.winners.map(who).join('、')));for(const s of r.scores)scores.append(node('p',who(s.id)+'　$'+s.total));ledger.prepend(scores);}
+    if(r.scores?.length){
+      const scores=section('最终结算','scores');showScores(scores,r,who);ledger.prepend(scores);
+    }
 
     const hand=section(inCase?'箱中现金':'我的手牌','hand'),strip=node('div','','card-row');
     const source=inCase?me.suitcase.filter(c=>c.kind==='money'):me.hand;
@@ -187,8 +190,12 @@ export function renderGame(parent,r,viewer,send,manage){
         details.firstChild.textContent=c.turf==='park'?'中央公园':c.turf+'号 '+area(c.turf);
         body.append(node('p','相邻站位　'+r.spaces.filter(s=>(s.available||r.board.placements.some(p=>p.space===s.space))&&s.turfs.includes(c.turf)).map(s=>s.space+1).join('、')));
         if(c.turf==='park')body.append(node('p','仅后场 · 存入一张现金'));
-        else for(const id of r.board.turfs.find(t=>t.id===c.turf).businesses){
-          const def=r.businesses[id];body.append(node('p','前场 '+def.front.map(name).join('、')+' / 后场 '+def.back.map(name).join('、')));
+        else{
+          const turf=r.board.turfs.find(t=>t.id===c.turf);
+          showTurfControl(body,r,turf,who);
+          for(const id of turf.businesses){
+            const def=r.businesses[id];body.append(node('p','前场 '+def.front.map(name).join('、')+' / 后场 '+def.back.map(name).join('、')));
+          }
         }
       }else{
         details.firstChild.textContent=c.kind==='ally'?'第 '+c.act+' 幕盟友':name(c.kind)+'牌';
@@ -213,6 +220,15 @@ export function renderGame(parent,r,viewer,send,manage){
     body.prepend(alerts);details.append(body,buttons);
     const stage=node('section','','stage'),caption=node('div','','influence-caption');
     const movement=movementPlan(r,me,d);
+    const cardTargets=canStart ? cardMapTargets(r,me,d) : null;
+    function cardPick(kind,id){
+      if(!cardTargets)return false;
+      if(kind==='district' && !cardTargets.turfs.length)return false;
+      if(kind==='district' && cardTargets.turfs.includes(id))d.fields.turf=id;
+      else if(kind===cardTargets.kind && cardTargets.spaces.includes(id))d.space=id;
+      else return true;
+      d.inspect=null;d.cardInfo=null;refresh();return true;
+    }
     function movePick(kind,id){
       if(!movement)return false;
       const piece=movement.pieces.find(p=>p.space===id);
@@ -230,7 +246,7 @@ export function renderGame(parent,r,viewer,send,manage){
       d.inspect=null;refresh();return true;
     }
     const surface=board(r,d,(kind,id)=>{
-      if(movePick(kind,id))return;
+      if(movePick(kind,id) || cardPick(kind,id))return;
       d.cardInfo=null;
       if(kind==='shop')d.inspect=r.board.turfs.find(t=>t.businesses.includes(id)).id;
       if(canStart){
@@ -240,7 +256,10 @@ export function renderGame(parent,r,viewer,send,manage){
       }
       if(kind==='spot')d.inspect={station:id};
       refresh();
-    },id=>{if(movePick('district',id))return;d.inspect=id;d.cardInfo={kind:'district',turf:id};refresh();},caption,showGrid,movement);
+    },id=>{
+      if(movePick('district',id) || cardPick('district',id))return;
+      d.inspect=id;d.cardInfo={kind:'district',turf:id};refresh();
+    },caption,showGrid,movement,cardTargets);
     const zoom=node('div','','zoom');
     for(const [label,change] of [['+',.25],['−',-.25],['适配',0]]){
       const b=button(label,()=>{d.zoom=change?Math.min(2,Math.max(1,d.zoom+change)):1;refresh();});b.title=change>0?'放大地图':change<0?'缩小地图':'恢复地图比例';zoom.append(b);
